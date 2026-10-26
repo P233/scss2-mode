@@ -567,9 +567,10 @@ shares, including buffers above `treesit-max-buffer-size'."
                                   :filter ,(apply-partially #'scss2--tree-binding
                                                             map key))))))))
 
-(declare-function xref-make "xref" (summary location))
-(declare-function xref-make-buffer-location "xref" (buffer position))
-(declare-function xref-make-file-location "xref" (file line column))
+;; FILEONLY: check-declare cannot find constructors defined by `cl-defstruct'.
+(declare-function xref-make "xref" (summary location) t)
+(declare-function xref-make-buffer-location "xref" (buffer position) t)
+(declare-function xref-make-file-location "xref" (file line column) t)
 
 (defun scss2--xref-backend ()
   "Select the definition backend in a parsed stylesheet buffer."
