@@ -205,7 +205,7 @@ SCSS2_EMMET2_DIR=/path/to/emmet2-mode make check
 make package
 ```
 
-`make check` verifies the bundled parser against its manifest, runs the isolated core and semantic suites, the Python tests, and the full ERT suite after strict byte compilation, then reruns the suite in a temporary package installation; your installed packages are untouched. `SCSS2_EMMET2_DIR` defaults to `../emmet2-mode`; `make test-core` needs no emmet2-mode checkout. `make package` builds `dist/scss2-mode-<version>.tar` from tracked files and rejects a dirty parser snapshot.
+`make check` verifies the bundled parser against its manifest, checks runtime function declarations with `check-declare` (those of optional integrations when their checkouts are under `SCSS2_FRONTEND_DIR`), runs the isolated core and semantic suites, the Python tests, and the full ERT suite after strict byte compilation, then reruns the suite in a temporary package installation; your installed packages are untouched. `SCSS2_EMMET2_DIR` defaults to `../emmet2-mode`; `make test-core` needs no emmet2-mode checkout. `make package` builds `dist/scss2-mode-<version>.tar` from tracked files and rejects a dirty parser snapshot.
 
 CI also runs `make test-frontends` with the Corfu, compat, yasnippet, company-mode, orderless and avy revisions pinned in `.github/workflows/check.yml`. To run the same checks locally, place those checkouts under `SCSS2_FRONTEND_DIR` (default `.dependencies/`), using those package names as directory names, and run `make test-frontends`. Missing dependencies fail the checks. Popup and Avy label drawing still need GUI checks.
 
