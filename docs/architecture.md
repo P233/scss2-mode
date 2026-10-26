@@ -334,8 +334,10 @@ contract; it is separate from definition navigation.
 `scss2` owns xref encoding, typed-name fallback and buffer-local registration.
 The identifier is source text with `(KIND MODULE NAME)` in a text property.
 Unpropertized `$`, `%` and `--` names select their kinds; bare names try mixins
-then functions. Methods are installed when xref loads, so requiring the mode
-does not load xref. Indirect clones without a parser decline the backend.
+then functions. Methods are defined at top level on the xref generics already
+provided by Emacs 31.1. Requiring the mode does not load xref; its constructors
+are used only when xref requests definitions. Indirect clones without a parser
+decline the backend.
 Unresolved names return nil for xref's standard message. There is no identifier
 completion table or reference-search method; stock xref reference fallback
 receives the plain name.

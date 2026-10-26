@@ -591,28 +591,29 @@ shares, including buffers above `treesit-max-buffer-size'."
                       ((string-prefix-p "--" name) '(custom-property))
                       (t '(mixin function)))))))
 
-(with-eval-after-load 'xref
-  (cl-defmethod xref-backend-identifier-at-point ((_backend (eql scss2)))
-    (when-let* ((reference (scss2-completion-reference-at-point)))
-      (pcase-let ((`(,_kind ,module ,name) reference))
-        (propertize (concat (and module (concat module ".")) name)
-                    'scss2-reference reference))))
+(cl-defmethod xref-backend-identifier-at-point ((_backend (eql scss2)))
+  "Return the stylesheet reference at point, with its semantic kind."
+  (when-let* ((reference (scss2-completion-reference-at-point)))
+    (pcase-let ((`(,_kind ,module ,name) reference))
+      (propertize (concat (and module (concat module ".")) name)
+                  'scss2-reference reference))))
 
-  (cl-defmethod xref-backend-definitions ((_backend (eql scss2)) identifier)
-    (cl-loop for reference in (scss2--xref-identifier-references identifier)
-             for definitions = (scss2-completion-definitions reference)
-             when definitions return
-             (mapcar (lambda (definition)
-                       (xref-make
-                        (plist-get definition :summary)
-                        ;; File locations re-check the file's modification time and can prompt.
-                        (if (buffer-live-p (plist-get definition :buffer))
-                            (xref-make-buffer-location (plist-get definition :buffer)
-                                                       (plist-get definition :position))
-                          (xref-make-file-location (plist-get definition :file)
-                                                   (plist-get definition :line)
-                                                   (plist-get definition :column)))))
-                     definitions))))
+(cl-defmethod xref-backend-definitions ((_backend (eql scss2)) identifier)
+  "Return definitions for stylesheet IDENTIFIER."
+  (cl-loop for reference in (scss2--xref-identifier-references identifier)
+           for definitions = (scss2-completion-definitions reference)
+           when definitions return
+           (mapcar (lambda (definition)
+                     (xref-make
+                      (plist-get definition :summary)
+                      ;; File locations re-check the file's modification time and can prompt.
+                      (if (buffer-live-p (plist-get definition :buffer))
+                          (xref-make-buffer-location (plist-get definition :buffer)
+                                                     (plist-get definition :position))
+                        (xref-make-file-location (plist-get definition :file)
+                                                 (plist-get definition :line)
+                                                 (plist-get definition :column)))))
+                   definitions)))
 
 (defun scss2--setup (dialect)
   "Set up shared editing for DIALECT with exactly one SCSS-grammar parser.

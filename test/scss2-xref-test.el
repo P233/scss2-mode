@@ -7,6 +7,33 @@
 (require 'scss2-mode)
 (require 'css2-mode)
 
+(ert-deftest scss2-xref-methods-preserve-lazy-loading ()
+  (let ((form `(progn
+                 (setq load-path ',load-path)
+                 (require 'cl-lib)
+                 (cl-assert (not (featurep 'xref)))
+                 (require 'scss2-mode)
+                 (cl-assert (not (featurep 'xref)))
+                 (setq scss2-grammar-cache-directory ,scss2-grammar-cache-directory)
+                 (with-temp-buffer
+                   (insert "$tone: red; .a { color: $tone; }")
+                   (scss2-mode)
+                   (goto-char (point-max))
+                   (search-backward "$tone")
+                   (cl-assert (equal (xref-backend-identifier-at-point 'scss2) "$tone"))
+                   (cl-assert (not (featurep 'xref)))
+                   (require 'xref)
+                   (cl-assert (equal (xref-backend-identifier-at-point 'scss2) "$tone"))
+                   (let* ((results (xref-backend-definitions 'scss2 "$tone"))
+                          (location (xref-item-location (car results))))
+                     (cl-assert (= (length results) 1))
+                     (cl-assert (= (marker-position (xref-location-marker location)) 1)))))))
+    (with-temp-buffer
+      (let ((status (call-process (expand-file-name invocation-name invocation-directory)
+                                  nil t nil "--batch" "-Q" "--eval"
+                                  (prin1-to-string form))))
+        (ert-info ((buffer-string)) (should (equal status 0)))))))
+
 (defmacro scss2-xref-test--with (dialect source &rest body)
   "Run BODY in DIALECT's SOURCE, using | for point."
   (declare (indent 2) (debug t))
