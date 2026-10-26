@@ -3,6 +3,17 @@
 (require 'ert)
 (require 'scss2-mode)
 
+(ert-deftest scss2-css-mode-obsolete-aliases-share-hook-and-map ()
+  (let ((scss2-css-mode-hook nil)
+        (hook-runs 0))
+    (add-hook 'css2-mode-hook (lambda () (cl-incf hook-runs)))
+    (with-temp-buffer
+      (css2-mode)
+      (should (eq major-mode 'scss2-css-mode))
+      (should (= hook-runs 1))
+      (should (eq css2-mode-map scss2-css-mode-map))
+      (should (eq (current-local-map) css2-mode-map)))))
+
 (defun scss2-mode-test--face (text &optional offset)
   "Return the face at OFFSET in the first exact occurrence of TEXT."
   (let ((case-fold-search nil))
@@ -12,7 +23,7 @@
       (get-text-property (+ (match-beginning 0) (or offset 0)) 'face))))
 
 (ert-deftest scss2-mode-compact-fontification-preserves-semantic-faces ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert "@media (width > 10px) { .card { margin: 2px; content: \"3 + 4\"; /* 5 + 6 */ } }")
       (let ((scss2-fontify-colors nil)
@@ -61,13 +72,13 @@
 (ert-deftest scss2-mode-shares-one-parser-and-preserves-dialect ()
   (with-temp-buffer
     (insert ".a { color: red; }")
-    (dolist (mode '(css2-mode scss2-mode css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode scss2-css-mode scss2-mode))
       (funcall mode)
       (should (= (length (treesit-parser-list)) 1))
       (should (eq (treesit-parser-language (car (treesit-parser-list)))
-                  (scss2-grammar-language (if (eq mode 'css2-mode) 'css 'scss))))
-      (should (eq scss2-dialect (if (eq mode 'css2-mode) 'css 'scss)))
-      (should (equal comment-start (if (eq mode 'css2-mode) "/*" "// ")))
+                  (scss2-grammar-language (if (eq mode 'scss2-css-mode) 'css 'scss))))
+      (should (eq scss2-dialect (if (eq mode 'scss2-css-mode) 'css 'scss)))
+      (should (equal comment-start (if (eq mode 'scss2-css-mode) "/*" "// ")))
       (should (eq (keymap-parent (current-local-map)) prog-mode-map))
       (should (eq indent-line-function #'scss2--indent-line)))
     (fundamental-mode)
@@ -75,7 +86,7 @@
     (should-not (treesit-parser-list))))
 
 (ert-deftest scss2-mode-oversized-buffers-keep-lexical-editing ()
-  (dolist (modes '((css2-mode . "/*") (scss2-mode . "// ")))
+  (dolist (modes '((scss2-css-mode . "/*") (scss2-mode . "// ")))
     (with-temp-buffer
       (insert ".a { color: red; }")
       (let ((limit (position-bytes (1- (point-max))))
@@ -127,7 +138,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
 (ert-deftest scss2-mode-oversized-buffers-keep-base-defun-motion ()
   ;; Parsed and oversized buffers share the mode map in either opening order.
   (pcase-dolist (`(,mode ,base . ,maps)
-                 '((css2-mode prog-mode css2-mode-map prog-mode-map)
+                 '((scss2-css-mode prog-mode scss2-css-mode-map prog-mode-map)
                    (scss2-mode prog-mode scss2-mode-map prog-mode-map)))
     (dolist (base-remap '(nil ignore))
       (dolist (is-oversized-first '(nil t))
@@ -159,7 +170,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
               (mapc #'kill-buffer buffers))))))))
 
 (ert-deftest scss2-mode-parsed-buffers-remap-defun-motion ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (let ((parsed (scss2-mode-test--open mode)))
       (unwind-protect
           (should (equal (mapcar #'car (scss2-mode-test--defun-motion parsed))
@@ -167,7 +178,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
         (kill-buffer parsed)))))
 
 (ert-deftest scss2-mode-parser-language-is-fixed-at-setup ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { color: red; }")
       (funcall mode)
@@ -183,7 +194,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
   (with-temp-buffer
     (insert ".a { content: \"#{$name}\"; --raw: #{$name}; animation-name: true, not; }\n/* #{$name} */\n// silent")
     (let ((scss2-fontify-colors nil))
-      (css2-mode)
+      (scss2-css-mode)
       (font-lock-mode 1)
       (font-lock-ensure)
       (should-not (treesit-node-check (scss2--root-node) 'has-error))
@@ -200,7 +211,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
       (should (eq (scss2-mode-test--face "silent") 'font-lock-warning-face)))))
 
 (ert-deftest scss2-mode-literal-children-retain-specific-faces ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { content: \"a\\41 b\"; --tokens: [foo]; --escaped: \"c\\42 d\"; /* comment */ }")
       (let ((scss2-fontify-colors nil))
@@ -221,7 +232,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
     (insert ".a { animation-name: true, not, null; token: ordinary(true, not, null); fallback: var(--tokens, true not null); list: [true not null]; }")
     (let ((scss2-fontify-colors nil)
           (case-fold-search nil))
-      (css2-mode)
+      (scss2-css-mode)
       (font-lock-mode 1)
       (font-lock-ensure)
       (should-not (treesit-node-check (scss2--root-node) 'has-error))
@@ -231,7 +242,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
                     'font-lock-constant-face))))))
 
 (ert-deftest scss2-mode-important-and-quoted-keyframes-preserve-child-faces ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { --x: red !/**/important; }\n@keyframes \"fa\\64 e\" { from { opacity: 0; } }")
       (let ((scss2-fontify-colors nil))
@@ -249,7 +260,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
             (should (eq (scss2-mode-test--face (car role)) (cdr role)))))))))
 
 (ert-deftest scss2-mode-query-words-retain-operator-faces ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert "@media not screen and (width > 10px) { .a { color: red; } }\n@supports not (display: grid) { .b { color: blue; } }")
       (let ((scss2-fontify-colors nil)
@@ -384,7 +395,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
 (ert-deftest scss2-mode-css-literal-openers-preserve-following-declarations ()
   (with-temp-buffer
     (insert "/* #{ */\n.a { content: \"#{\"; --raw: #{}; color: red; }")
-    (css2-mode)
+    (scss2-css-mode)
     (should-not (treesit-node-check (scss2--root-node) 'has-error))
     (should (= (length (treesit-query-capture
                        (scss2--root-node)
@@ -393,7 +404,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
 (ert-deftest scss2-mode-dialects-preserve-distinct-string-boundaries ()
   (with-temp-buffer
     (insert ".a{content:\"#{foo\";other:\"bar}\";} .b{color:red;}")
-    (css2-mode)
+    (scss2-css-mode)
     (should-not (treesit-node-check (scss2--root-node) 'has-error))
     (should (= (length (treesit-query-capture
                        (scss2--root-node)
@@ -417,7 +428,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
 (ert-deftest scss2-mode-interleaved-buffers-retain-dialect ()
   (with-temp-buffer
     (insert ".a { content: \"#{$color}\"; --value: #{$color}; }")
-    (css2-mode)
+    (scss2-css-mode)
     (let ((css-buffer (current-buffer)))
       (with-temp-buffer
         (insert-buffer-substring css-buffer)
@@ -433,21 +444,21 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
 
 (ert-deftest scss2-mode-completion-owner-survives-emmet-hook ()
   (with-temp-buffer
-    (css2-mode)
+    (scss2-css-mode)
     (add-hook 'completion-at-point-functions 'emmet2-capf -50 t)
     (run-hooks 'emmet2-mode-hook)
     (should-not (memq 'emmet2-capf completion-at-point-functions))
     (should-not (memq 'css-completion-at-point completion-at-point-functions))
     (should (= (cl-count 'scss2-completion-at-point completion-at-point-functions) 1)))
   ;; With the host provider set, Emmet adds no value completion of its own.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (funcall mode)
       (emmet2-mode 1)
       (should (equal completion-at-point-functions '(scss2-completion-at-point t))))))
 
 (ert-deftest scss2-mode-tab-precedes-frontend-bindings-only-in-stylesheets ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (key '("TAB" "<tab>"))
       (save-window-excursion
         (with-temp-buffer
@@ -479,7 +490,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
             (should-not (eq (key-binding (kbd key)) #'scss2-tab))))))))
 
 (ert-deftest scss2-mode-tab-indents-before-declaration-navigation ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (key '("TAB" "<tab>"))
       (save-window-excursion
         (with-temp-buffer
@@ -506,7 +517,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
             (should (= calls 1))))))))
 
 (ert-deftest scss2-mode-tab-reindents-names-and-jumps-in-one-step ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (key '("TAB" "<tab>"))
       (save-window-excursion
         (with-temp-buffer
@@ -548,7 +559,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
           (should (= calls 0)))))))
 
 (ert-deftest scss2-mode-tab-remapping-preserves-other-frontend-keys ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (command '(yas-next-field yas-next-field-or-maybe-expand
                        company-complete-common-or-cycle))
       (dolist (key '("TAB" "<tab>"))
@@ -575,7 +586,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
 (ert-deftest scss2-mode-raw-braces-are-not-editable-statement-blocks ()
   (with-temp-buffer
     (insert ".a { --raw: { literal }; color: red; }")
-    (css2-mode)
+    (scss2-css-mode)
     (goto-char (point-min)) (search-forward "literal")
     (should (equal (treesit-node-type (scss2--block-node (scss2--containing-node)))
                    "rule_set"))
@@ -583,7 +594,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
     (should (equal (buffer-string) ".a { --raw: {}; color: red; }"))))
 
 (ert-deftest scss2-mode-css-function-result-spellings-have-literal-token-faces ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (name '("result" "RESULT" "r\\65 sult"))
       (with-temp-buffer
         (insert (format "@function --foo() { %s: {payload:value}; }" name))
@@ -596,7 +607,7 @@ COMMANDS default to the bindings of C-M-a and C-M-e."
         (should (eq (scss2-mode-test--face "value") 'font-lock-constant-face))))))
 
 (ert-deftest scss2-mode-conditional-media-ranges-have-property-faces ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { color: if(media((width > 10px) and (5px < height)): red; else: blue); }")
       (let ((scss2-fontify-colors nil)) (funcall mode))

@@ -59,7 +59,7 @@
           (should (equal (buffer-string) before)))))))
 
 (ert-deftest scss2-corfu-declaration-before-an-adjacent-nested-rule ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (command '(automatic emmet2-complete))
       (scss2-corfu--with ""
         (corfu-mode 1)
@@ -89,7 +89,7 @@
             (should (equal (buffer-string) before))))))))
 
 (ert-deftest scss2-corfu-separated-selectors-do-not-start-declaration-completion ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (selector '("a[href]" "div.card" "svg|path" "div>span" "div~span"))
       (scss2-corfu--with selector
         (save-excursion (insert "\n\n.child {}"))
@@ -102,7 +102,7 @@
           (should (= (point) position)))))))
 
 (ert-deftest scss2-corfu-raw-values-before-a-separated-nested-rule ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (entry (append '(("p[1px]" . "padding: 1px;")
                              ("p[1px 2px]" . "padding: 1px 2px;")
                              ("w[calc(100% - 2rem)]" . "width: calc(100% - 2rem);")
@@ -195,7 +195,7 @@
       (kill-buffer other))))
 
 (ert-deftest scss2-corfu-idle-release-preserves-session-and-next-acceptance ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "display: fl"
       (corfu-auto--complete-deferred)
       (should completion-in-region-mode)
@@ -217,7 +217,7 @@
       (should (equal (buffer-string) ".a { display: fl }")))))
 
 (ert-deftest scss2-corfu-idle-release-preserves-snippet-fields-and-tab ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with ""
       (yas-minor-mode 1)
       (yas-expand-snippet "width: calc(${1:1rem} + ${2:2px});$0")
@@ -229,7 +229,7 @@
       (should (eq (char-before) ?\;)))))
 
 (ert-deftest scss2-corfu-property-searches-once-per-edit ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "m"
       (let ((search (symbol-function 'emmet2-css-search)) (calls 0))
         (cl-letf (((symbol-function 'emmet2-css-search)
@@ -246,7 +246,7 @@
             (should (= calls 1))))))))
 
 (ert-deftest scss2-corfu-input-interruption-keeps-the-same-table ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (target '(emmet2-capf--current-p emmet2-insert-snapshot emmet2-capf--choices emmet2-capf--analyze))
       (scss2-corfu--with "m"
         (corfu-auto--complete-deferred)
@@ -361,7 +361,7 @@
     (should (equal (buffer-string) ".a { display: inline-block }"))))
 
 (ert-deftest scss2-corfu-value-initials-in-both-dialects ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "display: if"
       (corfu-auto--complete-deferred)
       (should (equal (car corfu--candidates) "inline-flex"))
@@ -371,7 +371,7 @@
       (should (equal (buffer-string) ".a { display: if }")))))
 
 (ert-deftest scss2-corfu-function-cursor-and-host-tab-without-snippet-fields ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "w"
       (corfu-auto--complete-deferred)
       (let* ((rows (cdr (corfu--affixate corfu--candidates)))
@@ -394,7 +394,7 @@
       (should (equal (buffer-string) ".a { width: calc(100% - 1rem) }")))))
 
 (ert-deftest scss2-corfu-plain-value-tab-jumps-over-semicolon ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "display: ib;"
       (backward-char)
       (corfu-auto--complete-deferred)
@@ -407,7 +407,7 @@
       (should (equal (buffer-string) ".a { display: ib; }")))))
 
 (ert-deftest scss2-corfu-leading-whitespace-tab-indents-without-accepting ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (key '("TAB" "<tab>"))
       (scss2-corfu--with ""
         (erase-buffer)
@@ -425,7 +425,7 @@
         (should (equal (buffer-string) ".a {\n  color: re;\n}"))))))
 
 (ert-deftest scss2-corfu-name-tab-reindents-and-jumps-without-accepting ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (key '("TAB" "<tab>"))
       (scss2-corfu--with ""
         (erase-buffer)
@@ -441,7 +441,7 @@
         (should (equal (buffer-string) ".a {\n  color: re;\n}"))))))
 
 (ert-deftest scss2-corfu-name-tab-moves-to-the-value ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "disp: block;"
       (search-backward ":")
       (corfu-auto--complete-deferred)
@@ -453,7 +453,7 @@
       (should (equal (buffer-string) ".a { disp: block; }")))))
 
 (ert-deftest scss2-corfu-declaration-tab-still-accepts-a-choice ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "m10"
       (corfu-auto--complete-deferred)
       (should completion-in-region-mode)
@@ -461,7 +461,7 @@
       (should (equal (buffer-string) ".a { margin: 10px; }")))))
 
 (ert-deftest scss2-corfu-value-tab-keeps-completion-without-semicolon ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (scss2-corfu--with "display: ib"
       (corfu-auto--complete-deferred)
       (corfu--goto (cl-position "inline-block" corfu--candidates :test #'equal))
@@ -470,7 +470,7 @@
       (should (equal (buffer-string) ".a { display: inline-block }")))))
 
 (ert-deftest scss2-corfu-tab-leaves-explicit-snippet-value-in-one-step ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (key '("TAB" "<tab>"))
       (scss2-corfu--with ""
         (yas-minor-mode 1)
@@ -482,7 +482,7 @@
         (should (equal (buffer-string) ".a { width: calc(1rem + 2px); }"))))))
 
 (ert-deftest scss2-corfu-snippet-navigation-keeps-non-tab-bindings ()
-  (dolist (scss2-corfu--mode '(css2-mode scss2-mode))
+  (dolist (scss2-corfu--mode '(scss2-css-mode scss2-mode))
     (dolist (command '(yas-next-field yas-next-field-or-maybe-expand))
       (scss2-corfu--with ""
         (yas-minor-mode 1)

@@ -58,7 +58,7 @@
                 (if prefix (should (equal result baseline)) (setq baseline result))))))))))
 
 (ert-deftest scss2-edit-duplicate-keeps-literal-crlf-line-endings ()
-  (dolist (case '((css2-mode ".a {\r\n  co│lor: red;\r\n}"
+  (dolist (case '((scss2-css-mode ".a {\r\n  co│lor: red;\r\n}"
                             ".a {\r\n  color: red;\r\n  color: red;\r\n}")
                   (scss2-mode ".a {\r\n  co│lor: red;\r\n}"
                              ".a {\r\n  color: red;\r\n  color: red;\r\n}")
@@ -74,7 +74,7 @@
 (ert-deftest scss2-edit-tab-indents-leading-whitespace-before-navigation ()
   (dolist (case '((scss2-mode "$_offset: lib.ensure-valid-offset($offset);"
                              "lib.ensure-valid-offset($offset);")
-                  (css2-mode "width: calc(1rem + 2px);" "calc(1rem + 2px);")))
+                  (scss2-css-mode "width: calc(1rem + 2px);" "calc(1rem + 2px);")))
     (dolist (prefix '("│   " " │   " " \t│  "))
       (dolist (ending '("\n" "\r\n"))
         (scss2-edit-test--buffer (car case) (concat ".a {" ending prefix (cadr case) ending "}")
@@ -109,7 +109,7 @@
         (should (= calls 1))))))
 
 (ert-deftest scss2-edit-tab-jumps-over-the-declaration-semicolon ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '(".a { display: inline-bl│ock; color: red; }"
                       ".a { display: inline-block│; }"
                       ".a { display: │; }"
@@ -134,7 +134,7 @@
           (should (equal kill-ring ring)))))))
 
 (ert-deftest scss2-edit-tab-falls-back-without-a-reliable-value-terminator ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '(".a│ {}"
                       ".a { display: block│ }"
                       ".a { /* color: r│ed; */ }"
@@ -148,7 +148,7 @@
           (should (= (point) position)))))))
 
 (ert-deftest scss2-edit-tab-moves-from-a-name-to-its-value ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".a { │display: block; }" . "block; }")
                     (".a { dis│play: block; }" . "block; }")
                     (".a { display│: block; }" . "block; }")
@@ -174,7 +174,7 @@
     (should (looking-at-p "1px; }"))))
 
 (ert-deftest scss2-edit-tab-reindents-names-before-the-value ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (ending '("\n" "\r\n"))
       (dolist (case '((".a {\n│color: red;\n}" ".a {\n    color: │red;\n}")
                       (".a {\n co│lor: red;\n}" ".a {\n    color: │red;\n}")
@@ -291,7 +291,7 @@
       (should (equal (scss2-edit-test--with-point) "color: │red; }")))))
 
 (ert-deftest scss2-edit-tab-from-a-name-falls-back-without-a-value ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '(".a { col│or:; }" ".a { col│or: ; }" ".a { fo│nt: { family: serif; } }"
                       ".a { dis│play }"))
       (scss2-edit-test--buffer mode source
@@ -302,7 +302,7 @@
           (should (= (point) position)))))))
 
 (ert-deftest scss2-edit-tab-skips-all-value-parentheses-in-one-step ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '(".a { width: calc(│); }"
                       ".a { width: calc(1rem + │2px); }"
                       ".a { color: var(--co│lor); }"))
@@ -438,7 +438,7 @@
       (should (equal (buffer-string) original)))))
 
 (ert-deftest scss2-edit-property-and-complete-value-both-dialects ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-edit-test--buffer mode
         ".a { /* before */ color: r│ed !important; /* after */ x: 1; }"
       (scss2-kill)
@@ -454,7 +454,7 @@
       (should (equal (car kill-ring) "\"literal\"")))))
 
 (ert-deftest scss2-edit-block-keeps-external-comments-and-empties-body ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-edit-test--buffer mode
         "/* before */ @media (width > 10px) {\n.│a { color: red; }\n/* inner */\n} /* after */"
       (let ((current-prefix-arg '(4))) (call-interactively #'scss2-kill))
@@ -464,12 +464,12 @@
     (scss2-edit-test--buffer mode ".a │{\n  color: red;\n  /* trailing */\n} /* outside */"
       (let ((current-prefix-arg '(4))) (call-interactively #'scss2-empty))
       (should (equal (buffer-string) ".a {} /* outside */"))))
-  (scss2-edit-test--buffer 'css2-mode "@m│edia (width > 10px) { .a { x: 1; } }"
+  (scss2-edit-test--buffer 'scss2-css-mode "@m│edia (width > 10px) { .a { x: 1; } }"
     (let ((current-prefix-arg '(4))) (call-interactively #'scss2-kill))
     (should (equal (buffer-string) ""))))
 
 (ert-deftest scss2-edit-entities-share-rule-boundaries-with-kill ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (scss2-entity-node-types
              (list scss2-entity-node-types '("selectors") '("property_declaration") nil))
       (dolist (case '((".a, .│b { x: 1; }" ".a, .b { x: 1; }")
@@ -522,7 +522,7 @@
   (dolist (scss2-entity-node-types
            (list scss2--statement-types (cons "selectors" scss2--statement-types)
                  '("selectors") '("property_declaration") nil))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (dolist (selector '(".a > .│b" ".a, .│b, .c" ".a, │ .b"
                           ".a > .b, .c:is(.d, .│e), .f"
                           ".a, :nth-child(2n of .b, .│c), .d"
@@ -537,7 +537,7 @@
 
 (ert-deftest scss2-edit-kill-selector-keeps-only-external-comments ()
   (let ((scss2-entity-node-types (cons "selectors" scss2--statement-types)))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (dolist (selector '(".│a /* inside */, .b" ".a, /* inside */ .│b"))
         (scss2-edit-test--buffer mode
             (concat "/* before */ " selector " { x: 1; } /* after */")
@@ -559,11 +559,11 @@
 
 (ert-deftest scss2-edit-duplicate-preserves-inner-text-and-final-semicolon ()
   (let ((scss2-entity-node-types (cons "selectors" scss2--statement-types)))
-    (scss2-edit-test--buffer 'css2-mode ".a { col│or: red }"
+    (scss2-edit-test--buffer 'scss2-css-mode ".a { col│or: red }"
       (scss2-duplicate)
       (should (equal (buffer-string) ".a { color: red; color: red }"))
       (should (equal kill-ring '("previous kill"))))
-    (scss2-edit-test--buffer 'css2-mode ".a, .│b { x: 1; }"
+    (scss2-edit-test--buffer 'scss2-css-mode ".a, .│b { x: 1; }"
       (scss2-duplicate)
       (should (equal (buffer-string) ".a, .b { x: 1; }\n.a, .b { x: 1; }")))
     ;; A trailing comment does not make an entity share its line.
@@ -587,19 +587,19 @@
         (should (equal (buffer-string) (concat source "\n" source)))))))
 
 (ert-deftest scss2-edit-failures-restore-buffer-point-mark-and-kill-ring ()
-  (scss2-edit-test--buffer 'css2-mode ".a { col│or: red; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { col│or: red; }"
     (cl-letf (((symbol-function 'kill-new)
                (lambda (&rest _) (setq kill-ring '("bad partial state"))
                  (error "Simulated clipboard failure"))))
       (scss2-edit-test--unchanged #'scss2-kill)))
-  (scss2-edit-test--buffer 'css2-mode ".a { col│or: red; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { col│or: red; }"
     (setq buffer-read-only t)
     (scss2-edit-test--unchanged #'scss2-empty))
-  (scss2-edit-test--buffer 'css2-mode ".a { col│or: \"unterminated; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { col│or: \"unterminated; }"
     (scss2-edit-test--unchanged #'scss2-kill)))
 
 (ert-deftest scss2-edit-flat-nested-property-keeps-its-block-boundaries ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (body '("" " /* lead { */ size: 12px; /* trail } */ "
                     " family: { name: \"}\"; } "))
       (let ((property (concat "font: bold {" body "}")))
@@ -621,7 +621,7 @@
           (should (equal (car kill-ring) property)))))))
 
 (ert-deftest scss2-edit-flat-nested-property-empty-undo-and-duplicate ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-edit-test--buffer mode
         ".a { font: bold │{ /* lead */ size: 12px; /* trail */ } color: red; }"
       (buffer-enable-undo)
@@ -646,7 +646,7 @@
 
 (ert-deftest scss2-edit-kill-pseudo-arguments-selects-the-owning-rule ()
   (let ((scss2-entity-node-types (cons "selectors" scss2--statement-types)))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (dolist (branch '(".a:is(.b, :not(.c, .│d))"
                         ".a:is([data-x=\",\"], /* , */ :has(> .│d))"
                         ".a:nth-child(2n of :is(.b, .│c), .d)"))
@@ -662,12 +662,12 @@
         (should (equal (buffer-string) ""))))))
 
 (ert-deftest scss2-edit-narrowing-and-selector-strings-respect-entities ()
-  (scss2-edit-test--buffer 'css2-mode ".a { color: r│ed; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { color: r│ed; }"
     (let ((position (point)))
       (narrow-to-region (point) (point-max))
       (goto-char position)
       (scss2-edit-test--unchanged #'scss2-kill)))
-  (scss2-edit-test--buffer 'css2-mode ".a:lang(\"│en\") { color: red; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a:lang(\"│en\") { color: red; }"
     (scss2-kill)
     (should (equal (buffer-string) "")))
   (scss2-edit-test--buffer 'scss2-mode "@use \"│theme\";"
@@ -679,7 +679,7 @@
 (ert-deftest scss2-edit-narrowed-literals-keep-the-full-syntax-owner ()
   (dolist (case '((".a { content: \".b { color: re│d; }\"; }" . ".b { color: red; }")
                   (".a { /* .b { color: re│d; } */ }")))
-    (scss2-edit-test--buffer 'css2-mode (car case)
+    (scss2-edit-test--buffer 'scss2-css-mode (car case)
       (let ((position (point)))
         (goto-char (point-min)) (search-forward ".b")
         (let ((begin (- (point) 2)))
@@ -697,13 +697,13 @@
         (scss2-empty)
         (should (equal (buffer-string) ""))
         (should (equal (car kill-ring) (cdr case))))))
-  (scss2-edit-test--buffer 'css2-mode ".a { content: \".b { color: re│d; }\"; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { content: \".b { color: re│d; }\"; }"
     (let ((position (point)))
       (goto-char (point-min)) (search-forward "color")
       (narrow-to-region (- (point) 5) (progn (search-forward ";") (point)))
       (goto-char position))
     (scss2-edit-test--unchanged #'scss2-empty))
-  (scss2-edit-test--buffer 'css2-mode ".before {} .a { color: re│d; } .after {}"
+  (scss2-edit-test--buffer 'scss2-css-mode ".before {} .a { color: re│d; } .after {}"
     (let ((position (point)))
       (goto-char (point-min)) (search-forward ".a ")
       (let ((begin (- (point) 3)))
@@ -718,7 +718,7 @@
       (should (equal (buffer-string) ".before {} .a {  } .after {}")))))
 
 (ert-deftest scss2-edit-one-command-is-one-undo-step ()
-  (scss2-edit-test--buffer 'css2-mode ".a { color: r│ed !important; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { color: r│ed !important; }"
     (buffer-enable-undo)
     (setq buffer-undo-list nil)
     (let ((source (buffer-string)))
@@ -729,7 +729,7 @@
       (should (equal (buffer-string) source)))))
 
 (ert-deftest scss2-edit-repeated-mark-keeps-a-target-that-begins-with-another ()
-  (scss2-edit-test--buffer 'css2-mode ".a │{\n  color: red;\n}"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a │{\n  color: red;\n}"
     (scss2-mark)
     (let ((begin (point)) (end (mark)) (last-command 'scss2-mark))
       (should (equal (buffer-substring-no-properties begin end)
@@ -772,7 +772,7 @@
           (should (equal kill-ring ring)))))))
 
 (ert-deftest scss2-edit-mark-ascends-to-the-nearest-complete-block ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (scss2-entity-node-types
              (list scss2-entity-node-types (cons "selectors" scss2-entity-node-types)))
       (dolist (case '((".outer { .a, .│b { x: 1; } .after {} }" ".a, .b { x: 1; }")
@@ -908,7 +908,7 @@
 (ert-deftest scss2-edit-entity-commands-preserve-parse-integrity ()
   ;; Whole entities preserve syntax.  Killing a required if condition can
   ;; intentionally leave it incomplete; verify its exact range separately.
-  (dolist (case '((css2-mode ".a, .b:is(.c, [d=\"e\"]) {\n  margin: 0 auto !important;\n  font: 1px/2 a, \"b, c\";\n  x: rgba(0, 0, 0, 0.5) url(\"u.png\");\n}\n@media screen and (width > 1px) { .e { color: red; } }\n")
+  (dolist (case '((scss2-css-mode ".a, .b:is(.c, [d=\"e\"]) {\n  margin: 0 auto !important;\n  font: 1px/2 a, \"b, c\";\n  x: rgba(0, 0, 0, 0.5) url(\"u.png\");\n}\n@media screen and (width > 1px) { .e { color: red; } }\n")
                   (scss2-mode "@use 'x' with ($only: 1);\n$o: (a,);\n$l: [a, b,];\n.f {\n  font: {\n    family: x;\n    size: 12px;\n  }\n  transition:\n    opacity 1s,\n    transform 2s;\n}\n")
                   (scss2-mode "@use 'theme' as t;\n$m: (a: 1, 'b': 2, c: (d e f));\n@mixin f($a: 1, $b: 'x') { @content; }\n.a {\n  @include f($a: 2, $b: t.$tone) using ($s) { x: $s; }\n  &:hover, .b { y: 1px 2px !important; }\n  @if $m { z: 1; } @else { z: 2; }\n  @at-root (without: media) { w: 1; }\n}\n")))
     (dolist (command '(scss2-kill scss2-duplicate scss2-comment-uncomment))
@@ -943,7 +943,7 @@
   ;; A child's own field-name lookup walks all of its previous siblings.
   (let ((items (mapcar (lambda (index) (format "%dpx 0 #000" index)) (number-sequence 1 500))))
     (setf (nth 250 items) (concat "│" (nth 250 items)))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (scss2-edit-test--buffer mode (concat ".a { box-shadow: " (string-join items ", ") "; }")
         (let ((lookup (symbol-function 'treesit-node-field-name)) (calls 0))
           (cl-letf (((symbol-function 'treesit-node-field-name)
@@ -954,7 +954,7 @@
           (should (zerop calls)))))))
 
 (ert-deftest scss2-edit-value-tokens-select-complete-declarations ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (declaration '("color: var(--│x, red) !important;"
                            "--x: {a:b; c:│d};"
                            "margin: 1px\n    2│px;"))
@@ -989,7 +989,7 @@
         (erase-buffer) (insert original) (goto-char 8)
         (scss2-kill)
         (should (equal (scss2-edit-test--with-point) ".a {\n  │color: red;\n}")))))
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-edit-test--buffer mode "@import \"a.css\";\n@char│set \"utf-8\";\n.b {}"
       (scss2-kill)
       (should (equal (buffer-string) "@import \"a.css\";\n.b {}")))))
@@ -1007,7 +1007,7 @@
     (should (equal (buffer-string) ".a {  }"))))
 
 (ert-deftest scss2-edit-kill-body-whitespace-selects-the-nearest-block ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (scss2-entity-node-types (list scss2--statement-types nil))
       (dolist (ending '("\n" "\r\n"))
         (dolist (source '(".a {│}" ".a { │ }" ".a {│ color: red; }"
@@ -1201,7 +1201,7 @@
     (should (string-search "two" (buffer-string)))))
 
 (ert-deftest scss2-edit-block-selector-shares-one-entity ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-edit-test--buffer mode ".outer { .│a { color: red; } } .after {}"
       (let ((position (point)))
         (let ((current-prefix-arg '(4))) (call-interactively #'scss2-copy))
@@ -1213,7 +1213,7 @@
       (should (equal (buffer-string) ".outer {  } .after {}")))))
 
 (ert-deftest scss2-edit-empty-resolves-content-independently ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".a { width: calc(1px + min(2│px, 3px)); }"
                      ".a { width: calc(1px + min()); }" "2px, 3px")
                     (".a { width: ca│lc(1px + 2px); }"
@@ -1233,7 +1233,7 @@
     (should (equal (buffer-string) "$m: (a: 1, b: );"))))
 
 (ert-deftest scss2-edit-empty-body-whitespace-selects-the-nearest-body ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (ending '("\n" "\r\n"))
       (dolist (body '(" color: red;│ width: 1px; "
                       " color: red; │ width: 1px; "
@@ -1317,17 +1317,17 @@
                   ((scss2-mode) "@extend .ba│se !optional;")
                   ((scss2-mode) "@debug $│x;")
                   ((scss2-mode) "@at-root .│a { x: 1; }")
-                  ((css2-mode scss2-mode) "@media scr│een and (width > 1px) { .a {} }")
-                  ((css2-mode scss2-mode) "@supports (display: gr│id) { .a {} }")
-                  ((css2-mode scss2-mode) "@container ca│rd (width > 1px) { .a {} }")
-                  ((css2-mode scss2-mode) "@scope (.│a) to (.b) { .c {} }")
-                  ((css2-mode scss2-mode) "@keyframes fa│de { from { opacity: 0; } }")
-                  ((css2-mode scss2-mode) "@namespace s│vg url(http://example.org);")
-                  ((css2-mode scss2-mode) "@import 'the│me.css' screen;")
-                  ((css2-mode scss2-mode) "@charset 'UT│F-8';")
-                  ((css2-mode scss2-mode) "@layer ba│se, theme;")
-                  ((css2-mode scss2-mode) "@property --to│ne { syntax: '<color>'; }")
-                  ((css2-mode scss2-mode) "@custom alpha fn('a;│{b}') { x: 1; }")))
+                  ((scss2-css-mode scss2-mode) "@media scr│een and (width > 1px) { .a {} }")
+                  ((scss2-css-mode scss2-mode) "@supports (display: gr│id) { .a {} }")
+                  ((scss2-css-mode scss2-mode) "@container ca│rd (width > 1px) { .a {} }")
+                  ((scss2-css-mode scss2-mode) "@scope (.│a) to (.b) { .c {} }")
+                  ((scss2-css-mode scss2-mode) "@keyframes fa│de { from { opacity: 0; } }")
+                  ((scss2-css-mode scss2-mode) "@namespace s│vg url(http://example.org);")
+                  ((scss2-css-mode scss2-mode) "@import 'the│me.css' screen;")
+                  ((scss2-css-mode scss2-mode) "@charset 'UT│F-8';")
+                  ((scss2-css-mode scss2-mode) "@layer ba│se, theme;")
+                  ((scss2-css-mode scss2-mode) "@property --to│ne { syntax: '<color>'; }")
+                  ((scss2-css-mode scss2-mode) "@custom alpha fn('a;│{b}') { x: 1; }")))
     (dolist (mode (car case))
       (scss2-edit-test--buffer mode (nth 1 case)
         (let ((original (buffer-string)))
@@ -1465,7 +1465,7 @@
     (scss2-empty)
     (should (equal (scss2-edit-test--with-point) "@function rhythm(│) { @return 0; }"))
     (should (equal kill-ring '("previous kill"))))
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-edit-test--buffer mode
         "@function --│f(--n <length>+) returns <length> { result: 2px; }"
       (scss2-empty)
@@ -1518,20 +1518,20 @@
                   ((scss2-mode) "@at-r│oot (without: media)" " .a {} ")
                   ((scss2-mode) "@at-root .│a" " x: 1; ")
                   ((scss2-mode) "@inc│lude buttons($gap: 2) using ($item)" " x: 1; ")
-                  ((css2-mode scss2-mode) "@med│ia screen and (width > 1px)" " .a {} ")
-                  ((css2-mode scss2-mode) "@media scr│een and (width > 1px)" " .a {} ")
-                  ((css2-mode scss2-mode) "@sup│ports (display: grid)" " .a {} ")
-                  ((css2-mode scss2-mode) "@con│tainer card (width > 1px)" " .a {} ")
-                  ((css2-mode scss2-mode) "@sco│pe (.a) to (.b)" " .c {} ")
-                  ((css2-mode scss2-mode) "@key│frames fade" " from { opacity: 0; } ")
-                  ((css2-mode scss2-mode) "@keyframes fa│de" " from { opacity: 0; } ")
-                  ((css2-mode scss2-mode) "@pa│ge :first" " margin: 1px; ")
-                  ((css2-mode scss2-mode) "@layer ba│se" " .a {} ")
-                  ((css2-mode scss2-mode) "@prop│erty --tone" " syntax: '<color>'; inherits: false; initial-value: red; ")
-                  ((css2-mode scss2-mode) "@cus│tom alpha fn('a;{b}')" " x: 1; ")
-                  ((css2-mode scss2-mode) "@font-f│ace" " font-family: test; ")
-                  ((css2-mode scss2-mode) "@lay│er" " .a {} ")
-                  ((css2-mode scss2-mode) "@sco│pe" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@med│ia screen and (width > 1px)" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@media scr│een and (width > 1px)" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@sup│ports (display: grid)" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@con│tainer card (width > 1px)" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@sco│pe (.a) to (.b)" " .c {} ")
+                  ((scss2-css-mode scss2-mode) "@key│frames fade" " from { opacity: 0; } ")
+                  ((scss2-css-mode scss2-mode) "@keyframes fa│de" " from { opacity: 0; } ")
+                  ((scss2-css-mode scss2-mode) "@pa│ge :first" " margin: 1px; ")
+                  ((scss2-css-mode scss2-mode) "@layer ba│se" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@prop│erty --tone" " syntax: '<color>'; inherits: false; initial-value: red; ")
+                  ((scss2-css-mode scss2-mode) "@cus│tom alpha fn('a;{b}')" " x: 1; ")
+                  ((scss2-css-mode scss2-mode) "@font-f│ace" " font-family: test; ")
+                  ((scss2-css-mode scss2-mode) "@lay│er" " .a {} ")
+                  ((scss2-css-mode scss2-mode) "@sco│pe" " .a {} ")
                   ((scss2-mode) "@at-r│oot" " .a {} ")))
     (dolist (mode (car case))
       (scss2-edit-test--buffer mode (concat (nth 1 case) " {" (nth 2 case) "}")
@@ -1557,12 +1557,12 @@
                   ((scss2-mode) "@include m│x;" "@include │;" "mx")
                   ((scss2-mode) "@deb│ug $x;" "@debug │;" "$x")
                   ((scss2-mode) "@warn \"x\" + $fo│o;" "@warn │;" "\"x\" + $foo")
-                  ((css2-mode scss2-mode) "@imp│ort 'theme.css' screen;" "@import │;" "'theme.css' screen")
-                  ((css2-mode scss2-mode) "@char│set 'UTF-8';" "@charset │;" "'UTF-8'")
-                  ((css2-mode scss2-mode) "@name│space svg url(http://www.w3.org/2000/svg);"
+                  ((scss2-css-mode scss2-mode) "@imp│ort 'theme.css' screen;" "@import │;" "'theme.css' screen")
+                  ((scss2-css-mode scss2-mode) "@char│set 'UTF-8';" "@charset │;" "'UTF-8'")
+                  ((scss2-css-mode scss2-mode) "@name│space svg url(http://www.w3.org/2000/svg);"
                    "@namespace │;" "svg url(http://www.w3.org/2000/svg)")
-                  ((css2-mode scss2-mode) "@lay│er base, theme;" "@layer │;" "base, theme")
-                  ((css2-mode scss2-mode) "@custom al│pha beta;" "@custom │;" "alpha beta")))
+                  ((scss2-css-mode scss2-mode) "@lay│er base, theme;" "@layer │;" "base, theme")
+                  ((scss2-css-mode scss2-mode) "@custom al│pha beta;" "@custom │;" "alpha beta")))
     (dolist (mode (car case))
       (scss2-edit-test--buffer mode (nth 1 case)
         (buffer-enable-undo)
@@ -1766,7 +1766,7 @@
                               "@use 'x' with ($value: │ !default);" "1")
                   (scss2-mode "@mixin func($va│lue: /* before */ 1 /* after */, $other: 2) {}"
                               "@mixin func($value: │ /* after */, $other: 2) {}" "/* before */ 1")
-                  (css2-mode "@function --func(--va│lue <number>: 1) { result: var(--value); }"
+                  (scss2-css-mode "@function --func(--va│lue <number>: 1) { result: var(--value); }"
                              "@function --func(--value <number>: │) { result: var(--value); }" "1")))
     (scss2-edit-test--buffer (car case) (nth 1 case)
       (let ((original (buffer-string)))
@@ -1926,7 +1926,7 @@
       (should (equal (car kill-ring) (nth 2 case))))))
 
 (ert-deftest scss2-edit-empty-call-names-clear-raw-and-query-arguments ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".a { --x: tr│anslate(1px, 2px); }"
                      ".a { --x: translate(│); }" "1px, 2px")
                     (".a { --x: var(--y, tr│anslate(1px, 2px)); }"
@@ -1953,26 +1953,26 @@
           (should (equal (buffer-string) original)))))))
 
 (ert-deftest scss2-edit-empty-clears-string-and-interpolation-interiors ()
-  (dolist (case '(((css2-mode scss2-mode) ".a { content: \"a │b\" !important; }"
+  (dolist (case '(((scss2-css-mode scss2-mode) ".a { content: \"a │b\" !important; }"
                    ".a { content: \"│\" !important; }" "a b")
-                  ((css2-mode scss2-mode) ".a { content: '│lit\\'eral'; }"
+                  ((scss2-css-mode scss2-mode) ".a { content: '│lit\\'eral'; }"
                    ".a { content: '│'; }" "lit\\'eral")
-                  ((css2-mode scss2-mode) ".a { content: \"literal│\"; }"
+                  ((scss2-css-mode scss2-mode) ".a { content: \"literal│\"; }"
                    ".a { content: \"│\"; }" "literal")
-                  ((css2-mode scss2-mode) ".a { content: │\"foo\"; }"
+                  ((scss2-css-mode scss2-mode) ".a { content: │\"foo\"; }"
                    ".a { content: \"│\"; }" "foo")
-                  ((css2-mode scss2-mode) ".a { content: \"foo\"│ \"x\"; }"
+                  ((scss2-css-mode scss2-mode) ".a { content: \"foo\"│ \"x\"; }"
                    ".a { content: \"│\" \"x\"; }" "foo")
-                  ((css2-mode scss2-mode) ".a { content: \"a\\\r\nb│c\"; }"
+                  ((scss2-css-mode scss2-mode) ".a { content: \"a\\\r\nb│c\"; }"
                    ".a { content: \"│\"; }" "a\\\r\nbc")
-                  ((css2-mode scss2-mode) ".a { content: \"│\"; }"
+                  ((scss2-css-mode scss2-mode) ".a { content: \"│\"; }"
                    ".a { content: \"│\"; }" "previous kill")
-                  ((css2-mode scss2-mode) "@import \"fo│o\";" "@import \"│\";" "foo")
-                  ((css2-mode scss2-mode) "[data-x=\"f│oo\"] {}" "[data-x=\"│\"] {}" "foo")
-                  ((css2-mode scss2-mode) ".a { background: url(\"im│g.png\"); }"
+                  ((scss2-css-mode scss2-mode) "@import \"fo│o\";" "@import \"│\";" "foo")
+                  ((scss2-css-mode scss2-mode) "[data-x=\"f│oo\"] {}" "[data-x=\"│\"] {}" "foo")
+                  ((scss2-css-mode scss2-mode) ".a { background: url(\"im│g.png\"); }"
                    ".a { background: url(\"│\"); }" "img.png")
                   ;; CSS has no interpolation, so `#{' is string text there.
-                  ((css2-mode) ".a { content: \"a #{b│} c\"; }"
+                  ((scss2-css-mode) ".a { content: \"a #{b│} c\"; }"
                    ".a { content: \"│\"; }" "a #{b} c")
                   ((scss2-mode) ".a { content: \"a│ #{$b} c\"; }"
                    ".a { content: \"│\"; }" "a #{$b} c")
@@ -2006,7 +2006,7 @@
         (should (equal (scss2-edit-test--with-point) (nth 2 case)))
         (should (equal (car kill-ring) (nth 3 case))))))
   ;; Unterminated strings and a lone quote have no reliable interior.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".a { content: \"ab│c\n}" . "This syntax is incomplete; no reliable edit range")
                     ("$x: \"ab│" . "This syntax is incomplete; no reliable edit range")
                     ("@media \"│" . "Nothing to empty here")))
@@ -2039,7 +2039,7 @@
 
 (ert-deftest scss2-edit-selector-comments-roundtrip-complete-rules ()
   (let ((scss2-entity-node-types (cons "selectors" scss2--statement-types)))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (dolist (source '(".│a { color: red; }"
                         ".│a, .b { color: red; }"
                         ".a, .│b { color: red; }"
@@ -2056,7 +2056,7 @@
             (should (equal kill-ring ring))))))))
 
 (ert-deftest scss2-edit-declaration-and-block-comments-roundtrip ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '(".a { content: \"hello│\"; color: red; }"
                       ".a {\n  co│lor: red; /* retained */\n  x: 1;\n}"
                       "@m│edia screen {\n  .a { /* inner */ color: red; }\n}"
@@ -2084,7 +2084,7 @@
 (ert-deftest scss2-edit-comment-and-selector-ranges-stay-accessible ()
   (let ((scss2-entity-node-types (cons "selectors" scss2--statement-types)))
     (dolist (source '(".│a /* retained */, .b {}" ".a, /* retained */ .│b {}"))
-      (scss2-edit-test--buffer 'css2-mode source
+      (scss2-edit-test--buffer 'scss2-css-mode source
         (let ((selectors (scss2--selector-owner (scss2--containing-node)))
               (position (point)))
           (narrow-to-region (treesit-node-start selectors) (treesit-node-end selectors))
@@ -2101,7 +2101,7 @@
       (should (equal (buffer-string) "first\nsecond\n.a {}")))))
 
 (ert-deftest scss2-edit-copy-mark-and-duplicate-preserve-editor-state ()
-  (scss2-edit-test--buffer 'css2-mode ".a { content: \"ab│cd\"; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { content: \"ab│cd\"; }"
     (set-mark (point-min)) (setq mark-active t)
     (let ((position (point)) (saved-mark (mark)))
       (scss2-copy)
@@ -2113,7 +2113,7 @@
       (should (equal kill-ring ring)))))
 
 (ert-deftest scss2-edit-clipboard-buffer-switch-failure-restores-origin ()
-  (scss2-edit-test--buffer 'css2-mode ".a { col│or: red; }"
+  (scss2-edit-test--buffer 'scss2-css-mode ".a { col│or: red; }"
     (let ((origin (current-buffer)) (other (generate-new-buffer " *scss2-clipboard-test*")))
       (unwind-protect
           (let ((interprogram-cut-function
@@ -2125,7 +2125,7 @@
 
 (ert-deftest scss2-edit-mutating-commands-have-one-undo-step ()
   (dolist (command '(scss2-kill scss2-empty scss2-duplicate scss2-comment-uncomment))
-    (scss2-edit-test--buffer 'css2-mode ".a {\n  col│or: red;\n}"
+    (scss2-edit-test--buffer 'scss2-css-mode ".a {\n  col│or: red;\n}"
       (buffer-enable-undo) (setq buffer-undo-list nil)
       (let ((source (buffer-string)))
         (undo-boundary) (funcall command) (undo-boundary)
@@ -2230,7 +2230,7 @@
 
 (ert-deftest scss2-edit-avy-rejects-inaccessible-and-incomplete-blocks ()
   (dolist (source '(".a {\n color: re│d;\n}" ".a {\n color: re│d;"))
-    (scss2-edit-test--buffer 'css2-mode source
+    (scss2-edit-test--buffer 'scss2-css-mode source
       (when (string-suffix-p "}" (buffer-string)) (narrow-to-region (point) (point-max)))
       (let ((require-function (symbol-function 'require)) (called nil))
         (cl-letf (((symbol-function 'require)
@@ -2246,8 +2246,8 @@
                   (scss2-mode "$list: [\n re│d,\n blue\n];" "[\n red,\n blue\n]")
                   (scss2-mode "@use 'theme' with (\n $color: re│d\n);" "with (\n $color: red\n)")
                   (scss2-mode "@mixin f(\n $x: │1\n) {}" "@mixin f(\n $x: 1\n) {}")
-                  (css2-mode ".a { color: rgb(\n │1, 2, 3\n); }" ".a { color: rgb(\n 1, 2, 3\n); }")
-                  (css2-mode ".a { font: {\n size: │1rem;\n} }" "font: {\n size: 1rem;\n}")))
+                  (scss2-css-mode ".a { color: rgb(\n │1, 2, 3\n); }" ".a { color: rgb(\n 1, 2, 3\n); }")
+                  (scss2-css-mode ".a { font: {\n size: │1rem;\n} }" "font: {\n size: 1rem;\n}")))
     (dolist (ending '("\n" "\r\n"))
       (scss2-edit-test--buffer (car case) (string-replace "\n" ending (cadr case))
         (let ((require-function (symbol-function 'require)) (called nil)
@@ -2381,8 +2381,8 @@
                   (scss2-mode "// one\n/* d│oc */\n// two\n.a {}" "/* doc */")
                   (scss2-mode ".a {\n  // o│ne\n  // two\n  x: 1;\n}" "// one\n  // two")
                   (scss2-mode "// one  \r\n// t│wo\t\r\n.a {}" "// one  \r\n// two\t")
-                  (css2-mode ".a { /* no│te */ color: red; }" "/* note */")
-                  (css2-mode "/* one\n   t│wo */\n.a {}" "/* one\n   two */")))
+                  (scss2-css-mode ".a { /* no│te */ color: red; }" "/* note */")
+                  (scss2-css-mode "/* one\n   t│wo */\n.a {}" "/* one\n   two */")))
     (scss2-edit-test--buffer (car case) (cadr case)
       (let ((original (buffer-string)) (position (point))
             (transient-mark-mode t) (pulse-flag nil))
@@ -2407,9 +2407,9 @@
                               ".a {} \n// header\n.b {}")
                   (scss2-mode ".a {\r\n  // one\r\n  // t│wo\r\n  x: 1;\r\n}"
                               ".a {\r\n  x: 1;\r\n}")
-                  (css2-mode ".a { /* no│te */ color: red; }"
+                  (scss2-css-mode ".a { /* no│te */ color: red; }"
                              ".a {  color: red; }")
-                  (css2-mode "/* one\n   t│wo */\n.a {}" ".a {}")))
+                  (scss2-css-mode "/* one\n   t│wo */\n.a {}" ".a {}")))
     (scss2-edit-test--buffer (car case) (cadr case)
       (scss2-kill)
       (should (equal (buffer-string) (nth 2 case)))
@@ -2425,11 +2425,11 @@
                   (scss2-mode "// o│ne" "// one\n// one")
                   (scss2-mode "// one\r\n// t│wo\r\n.a {}"
                               "// one\r\n// two\r\n// one\r\n// two\r\n.a {}")
-                  (css2-mode ".a { /* no│te */ x: 1; }"
+                  (scss2-css-mode ".a { /* no│te */ x: 1; }"
                              ".a { /* note */ /* note */ x: 1; }")
-                  (css2-mode ".a {\n  /* no│te */\n  x: 1;\n}"
+                  (scss2-css-mode ".a {\n  /* no│te */\n  x: 1;\n}"
                              ".a {\n  /* note */\n  /* note */\n  x: 1;\n}")
-                  (css2-mode "/* one\r\n   t│wo */\r\n.a {}"
+                  (scss2-css-mode "/* one\r\n   t│wo */\r\n.a {}"
                              "/* one\r\n   two */\r\n/* one\r\n   two */\r\n.a {}")))
     (scss2-edit-test--buffer (car case) (cadr case)
       (let ((ring (copy-sequence kill-ring)) (pulse-flag nil))
@@ -2439,10 +2439,10 @@
         (should-not (treesit-node-check (scss2--root-node) 'has-error))))))
 
 (ert-deftest scss2-edit-comment-default-double-toggle-restores-complete-blocks ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (ending '("\n" "\r\n"))
       (dolist (header '(".│a, .b {" "@m│edia screen {" "@m│ixin f() {"))
-        (unless (and (eq mode 'css2-mode) (string-prefix-p "@m│ixin" header))
+        (unless (and (eq mode 'scss2-css-mode) (string-prefix-p "@m│ixin" header))
           (scss2-edit-test--buffer mode
               (string-join (list header "" "  .inner { /* retained */ x: 1; }" "\t" "}" ".after {}") ending)
             (let ((original (buffer-string)))
@@ -2454,7 +2454,7 @@
               (should-not (treesit-node-check (scss2--root-node) 'has-error)))))))))
 
 (ert-deftest scss2-edit-entity-boundaries-match-comment-at-rule-headers ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".outer { .│a { x: 1; } .after {} }" ".a { x: 1; }")
                     (".outer { .a, │ .b { x: 1; } .after {} }"
                      ".a,  .b { x: 1; }")
@@ -2542,7 +2542,7 @@
     (scss2-edit-test--unchanged #'scss2-comment-uncomment)))
 
 (ert-deftest scss2-edit-comment-command-loop-undo-redo ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (save-window-excursion
       (scss2-edit-test--buffer mode ".│a {\n  x: 1;\n}\n.after {}"
         (switch-to-buffer (current-buffer))

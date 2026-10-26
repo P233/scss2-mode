@@ -12,7 +12,7 @@
 ;; URL: https://github.com/P233/scss2-mode
 
 ;;; Commentary:
-;; Major modes for SCSS (scss2-mode) and CSS (css2-mode) with semantic
+;; Major modes for SCSS (scss2-mode) and CSS (scss2-css-mode) with semantic
 ;; completion, structural editing and emmet2-mode declaration abbreviations
 ;; (on by default; see `scss2-enable-emmet').  The parser is a bundled
 ;; snapshot of P233/tree-sitter-scss, which is independent of the official
@@ -21,7 +21,7 @@
 
 ;;; Code:
 (require 'scss2)
-(require 'css2-mode)
+(require 'scss2-css-mode)
 
 ;;;###autoload
 (define-derived-mode scss2-mode prog-mode "SCSS[ts]"

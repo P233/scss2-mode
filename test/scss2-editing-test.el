@@ -85,7 +85,7 @@
 
 (ert-deftest scss2-editing-reports-unavailable-grammar ()
   ;; Like an oversized buffer, the file keeps lexical editing and mode hooks.
-  (pcase-dolist (`(,mode . ,comment) '((css2-mode . "/*") (scss2-mode . "// ")))
+  (pcase-dolist (`(,mode . ,comment) '((scss2-css-mode . "/*") (scss2-mode . "// ")))
     (dolist (failure '((user-error "SCSS parser build failed")
                        (file-error "Creating directory" "Permission denied" "/cache")))
       (with-temp-buffer

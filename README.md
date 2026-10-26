@@ -1,6 +1,6 @@
 # scss2-mode
 
-Major modes for editing CSS and SCSS in Emacs, with Tree-sitter highlighting, context-aware completion, structural editing and [emmet2-mode](https://github.com/P233/emmet2-mode) abbreviations. One package provides `scss2-mode` and `css2-mode`.
+Major modes for editing CSS and SCSS in Emacs, with Tree-sitter highlighting, context-aware completion, structural editing and [emmet2-mode](https://github.com/P233/emmet2-mode) abbreviations. One package provides `scss2-mode` and `scss2-css-mode`.
 
 The bundled parser is [tree-sitter-scss](https://github.com/P233/tree-sitter-scss), an independent grammar that is not interchangeable with the [official grammar](https://github.com/tree-sitter-grammars/tree-sitter-scss). Emacs compiles it on first use, so there is no grammar to install.
 
@@ -50,10 +50,16 @@ Rebuild the archive after updating either checkout. Versions come from the Lisp 
 Open a `.scss` or `.css` file and Emacs selects the matching mode. If your configuration explicitly selects a built-in mode, remap it and reopen the file:
 
 ```elisp
-(add-to-list 'major-mode-remap-alist '(css-mode . css2-mode))
-(add-to-list 'major-mode-remap-alist '(css-ts-mode . css2-mode))
+(add-to-list 'major-mode-remap-alist '(css-mode . scss2-css-mode))
+(add-to-list 'major-mode-remap-alist '(css-ts-mode . scss2-css-mode))
 (add-to-list 'major-mode-remap-alist '(scss-mode . scss2-mode))
 ```
+
+The CSS mode was called `css2-mode` before version 1.2.0. The old command, `css2-mode-hook` and `css2-mode-map` still work as obsolete aliases, so `auto-mode-alist` and `major-mode-remap-alist` entries that name `css2-mode` keep working. Settings keyed by the mode or feature name need the new name:
+
+- `(require 'css2-mode)` and `(with-eval-after-load 'css2-mode …)`: the `css2-mode` feature no longer exists, so use `scss2-css-mode`.
+- `major-mode` is now `scss2-css-mode`, and `(derived-mode-p 'css2-mode)` returns nil.
+- `.dir-locals.el` sections and mode-keyed configuration, such as a yasnippet `snippets/css2-mode` directory or an `eglot-server-programs` entry, apply only under the new name.
 
 The parser ships as C source. On first use, Emacs compiles it into a native library in `scss2-grammar-cache-directory`; you run no build command and need no Tree-sitter CLI, download, Node or background service. Later sessions reuse the library. Changed parser sources or another platform build a new one; an update to the highlighting queries alone does not.
 
@@ -83,7 +89,7 @@ Flymake reports parse errors when you enable it. Both modes register `scss2-flym
 
 ```elisp
 (add-hook 'scss2-mode-hook #'flymake-mode)
-(add-hook 'css2-mode-hook #'flymake-mode)
+(add-hook 'scss2-css-mode-hook #'flymake-mode)
 ```
 
 The backend reports outermost `ERROR` ranges and missing tokens as errors, naming the missing token; a missing token marks the character at its insertion point. Each check stops at 200 diagnostics and says so in the last one. In a narrowed buffer it checks the whole buffer, or only the restriction when `font-lock-dont-widen` is non-nil. Indirect clones have no parser and report nothing.
@@ -94,19 +100,19 @@ Imenu lists mixins, functions, module-level Sass variables, rules whose whole se
 
 TAB indents and moves through declarations and maps. Before a nonempty line's first nonblank character, TAB indents the line and moves to that character. In a property or variable name, or a Sass map key, TAB reindents the current line and jumps to the first character of its value. Multiline maps, including nested ones, follow the same sequence: leading whitespace, then key, then value. Inside the value, including nested functions, strings, URLs, and snippet fields, TAB jumps past the declaration's `;`. Correct indentation leaves the text unchanged; an active region or an inaccessible line beginning skips reindentation. These actions close an open completion menu without accepting it. Elsewhere, including blank lines between statements, or without a value or an accessible `;`, TAB keeps its usual snippet or indentation behavior.
 
-The modes neither load nor run Emacs's `css-mode`. They supply their own comment syntax, comment filling, color previews and indentation. Indentation nests by `scss2-indent-offset`, follows a block's existing indentation, and indents continued values and selectors as Prettier does; EditorConfig's `indent_size` sets `scss2-indent-offset`, and `css-indent-offset` is not read. `derived-mode-p` still matches `css-mode` in both modes and `scss-mode` in `scss2-mode`, but those modes' hooks and key bindings do not apply; use `scss2-mode-hook`, `css2-mode-hook` and their maps. Highlighting uses Font Lock faces plus `scss2-selector` and `scss2-property`, so themes own the palette.
+The modes neither load nor run Emacs's `css-mode`. They supply their own comment syntax, comment filling, color previews and indentation. Indentation nests by `scss2-indent-offset`, follows a block's existing indentation, and indents continued values and selectors as Prettier does; EditorConfig's `indent_size` sets `scss2-indent-offset`, and `css-indent-offset` is not read. `derived-mode-p` still matches `css-mode` in both modes and `scss-mode` in `scss2-mode`, but those modes' hooks and key bindings do not apply; use `scss2-mode-hook`, `scss2-css-mode-hook` and their maps. Highlighting uses Font Lock faces plus `scss2-selector` and `scss2-property`, so themes own the palette.
 
 In SCSS, `///` SassDoc comments use the doc face. Annotations such as `@param`, `@return` and `@example` use the doc-markup face, `{type}` uses the type face and `$name` after `@param` uses the variable-name face. Annotation aliases are supported. Example bodies keep the doc face. This highlighting is independent of `scss2-fontify-details`.
 
 ### Structural commands
 
-TAB runs `scss2-tab` in both modes. The other commands have no default bindings; run them with `M-x` or bind them in `scss2-mode-map` and `css2-mode-map`:
+TAB runs `scss2-tab` in both modes. The other commands have no default bindings; run them with `M-x` or bind them in `scss2-mode-map` and `scss2-css-mode-map`:
 
 ```elisp
 (with-eval-after-load 'scss2-mode
   (keymap-set scss2-mode-map "C-c e" #'scss2-expand))
-(with-eval-after-load 'css2-mode
-  (keymap-set css2-mode-map "C-c e" #'scss2-expand))
+(with-eval-after-load 'scss2-css-mode
+  (keymap-set scss2-css-mode-map "C-c e" #'scss2-expand))
 ```
 
 | Command | Action |
@@ -159,7 +165,7 @@ Idle-released data is rebuilt on next use, so returning to a large file can take
 
 ### Structural node selection
 
-Use `M-x customize-variable RET scss2-entity-node-types RET` to inspect, edit and save the node list, or find it under `M-x customize-group RET scss2 RET`. The option applies to both `scss2-mode` and `css2-mode`.
+Use `M-x customize-variable RET scss2-entity-node-types RET` to inspect, edit and save the node list, or find it under `M-x customize-group RET scss2 RET`. The option applies to both `scss2-mode` and `scss2-css-mode`.
 
 Kill, copy, duplicate, mark and comment share this one list; there are no per-command lists. Empty and Avy use their built-in content and navigation rules and ignore it.
 

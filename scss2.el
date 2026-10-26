@@ -34,7 +34,7 @@
   "Whether to show each literal color with that color as background.
 Hex colors, CSS color names and rgb(), rgba(), hsl() and hsla() calls with
 literal components are shown.  Set this before entering `scss2-mode' or
-`css2-mode'."
+`scss2-css-mode'."
   :type 'boolean
   :group 'scss2)
 
@@ -45,7 +45,7 @@ theme and many others leave plain, so nil saves text-property intervals
 without a visible change.  Either way, units use the type face,
 operators keep their faces, and so do names, keywords, strings, comments
 and escapes.  Parsing, completion and structural editing are unchanged.
-Set this before entering `scss2-mode' or `css2-mode'.  Reopen existing
+Set this before entering `scss2-mode' or `scss2-css-mode'.  Reopen existing
 buffers after changing it so their old fontification intervals are freed."
   :type 'boolean
   :group 'scss2)

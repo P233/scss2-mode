@@ -16,7 +16,7 @@
            collect (get-text-property position 'face)))
 
 (ert-deftest scss2-resources-release-preserves-document-and-highlighting ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (scss2-fontify-details '(nil t))
       (with-temp-buffer
         (insert ".card { --url: http://example.test/a; color: red; /* note */ margin: 2px; }")
@@ -83,7 +83,7 @@
         (should (eq parser (car (treesit-parser-list))))))))
 
 (ert-deftest scss2-resources-release-keeps-color-previews-and-structural-undo ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { color: #ff0000; margin: 1px 2px; }")
       (let ((scss2-fontify-colors t)) (funcall mode))
@@ -160,7 +160,7 @@
 (ert-deftest scss2-resources-change-marking-is-registered-once ()
   (with-temp-buffer
     (insert ".a { color: red; }")
-    (dolist (mode '(scss2-mode css2-mode scss2-mode))
+    (dolist (mode '(scss2-mode scss2-css-mode scss2-mode))
       (funcall mode)
       (should (equal (treesit-parser-notifiers (car (treesit-parser-list)))
                      '(scss2--mark-changed-ranges))))
@@ -173,7 +173,7 @@
 
 (ert-deftest scss2-resources-release-reparses-mark-nothing ()
   ;; Emptying and rebuilding the tree report the whole buffer as changed.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".card { color: red; }\n.title { margin: 0 2px; }\n")
       (funcall mode)

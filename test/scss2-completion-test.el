@@ -12,7 +12,7 @@
      (search-forward "|")
      (delete-char -1)
      (let ((position (point)) (scss2-fontify-colors nil))
-       (funcall (if (eq ,dialect 'css) #'css2-mode #'scss2-mode))
+       (funcall (if (eq ,dialect 'css) #'scss2-css-mode #'scss2-mode))
        (goto-char position)
        ,@body)))
 
@@ -559,7 +559,7 @@
                 (setq buffer-file-name path)
                 (insert "$unsaved: blue;")
                 ;; An incompatible parser must remain owned by this buffer.
-                (css2-mode)
+                (scss2-css-mode)
                 (goto-char (point-max))
                 (narrow-to-region (1- (point)) (point))))
             (scss2-completion-test--with 'scss "@use 'theme'; .a { color: theme.$|; }"

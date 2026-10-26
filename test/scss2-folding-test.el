@@ -12,7 +12,7 @@
                   unless (invisible-p position) collect (char-after position))))
 
 (ert-deftest scss2-folding-nested-rules ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert ".outer {\n  color: red;\n  .inner {\n    margin: 0;\n  }\n}\n.after {\n  display: block;\n}\n")
       (funcall mode)
@@ -31,7 +31,7 @@
                      ".outer {\n  color: red;\n  .inner {}\n}\n.after {\n  display: block;\n}\n")))))
 
 (ert-deftest scss2-folding-keeps-multiline-selector-header ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (command '(hs-hide-all hs-hide-block))
       (with-temp-buffer
         (insert ".label,\n.toggle {\n  color: red;\n}\n")
@@ -42,7 +42,7 @@
         (should (equal (scss2-folding-test--visible-text) ".label,\n.toggle {}\n"))))))
 
 (ert-deftest scss2-folding-block-from-selector-first-line-stays-visible ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert ".label,\n.toggle {\n  color: red;\n}\n")
       (funcall mode)
@@ -62,7 +62,7 @@
       (should (equal (scss2-folding-test--visible-text) "$m: ();\n")))))
 
 (ert-deftest scss2-folding-media-block ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (command '(hs-hide-all hs-hide-block))
       (with-temp-buffer
         (insert "@media (width > 10px) {\n  .a {\n    color: red;\n  }\n}\n")
@@ -85,7 +85,7 @@
                      "// first\n.a { color: red; }\n")))))
 
 (ert-deftest scss2-folding-block-comments-follow-dialect-defaults ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (command '(hs-hide-all hs-hide-block))
       (with-temp-buffer
         (insert "/* first\n * second\n * third\n */\n.a { color: red; }\n")
@@ -94,12 +94,12 @@
         (goto-char (point-min))
         (funcall command)
         (should (equal (scss2-folding-test--visible-text)
-                       (if (eq mode 'css2-mode)
+                       (if (eq mode 'scss2-css-mode)
                            "/* first\n.a { color: red; }\n"
                          (buffer-string))))))))
 
 (ert-deftest scss2-folding-hide-all-through-middle-of-block ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert ".outer {\n  color: red;\n  .inner {\n    margin: 0;\n  }\n  padding: 0;\n}\n.after {}\n")
       (funcall mode)
@@ -117,7 +117,7 @@
                        "  color: red;\n  .inner {}\n  padding: 0;"))))))
 
 (ert-deftest scss2-folding-damaged-buffers-complete-without-errors ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (command '(hs-hide-all hs-hide-block))
       (pcase-dolist (`(,source ,visible)
                      '(("}\n.a {\n  color: red;\n}\n" "}\n.a {}\n")
@@ -132,7 +132,7 @@
           (should (equal (scss2-folding-test--visible-text) visible)))))))
 
 (ert-deftest scss2-folding-keeps-default-forward-sexp ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert ".a { color: red; }")
       (funcall mode)
@@ -150,7 +150,7 @@
     (should (looking-at-p "{\\$b}"))))
 
 (ert-deftest scss2-folding-sexp-motion-signals-scan-error-at-the-restriction ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert ".a {\n  color: red;\n}\n")
       (funcall mode)
@@ -160,7 +160,7 @@
       (should-error (backward-sexp) :type 'scan-error))))
 
 (ert-deftest scss2-folding-nested-selector-first-line-folds-the-enclosing-block ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (command '(hs-hide-block hs-toggle-hiding))
       (with-temp-buffer
         (insert ".a {\n  &:hover,\n  &:focus {\n    color: red;\n  }\n}\n")

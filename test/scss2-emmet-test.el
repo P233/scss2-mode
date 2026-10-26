@@ -10,7 +10,7 @@
      (insert ,text)
      (goto-char (point-min)) (search-forward "|") (delete-char -1)
      (let ((position (point)) (indent-tabs-mode nil) (scss2-indent-offset 2))
-       (css2-mode) (goto-char position)
+       (scss2-css-mode) (goto-char position)
        ,@body)))
 
 (ert-deftest scss2-emmet-expands-without-enabling-emmet-mode ()
@@ -24,7 +24,7 @@
     (should (equal (buffer-string) ".a { m10 }"))))
 
 (ert-deftest scss2-emmet-adjacent-nested-rule-keeps-declaration-completion ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (accept '(command capf))
       (with-temp-buffer
         (insert ".a {\n  text-align: center;\n  m10\n  &[data-is-resizing] { cursor: col-resize; }\n}")
@@ -60,7 +60,7 @@
 
 (ert-deftest scss2-emmet-empty-choices-yield-to-later-completion ()
   ;; Only Emmet's own table knows that an admitted word has no choices.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (pcase-dolist (`(,input ,winner) '(("-webkit-app" "-webkit-appearance") ("m10" "m10")))
       (with-temp-buffer
         (insert ".a { " input " }")
@@ -347,7 +347,7 @@
         (should (equal (buffer-string) source))))))
 
 (ert-deftest scss2-emmet-extraction-preserves-leading-multiline-comments ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".a { /*\n (*/m10| }" ".a { /*\n (*/margin: 10px; }")
                     (".a { /*\n p[*/m10|] }" ".a { /*\n p[*/margin: 10px;] }")))
       (scss2-emmet-test--buffer (car case)

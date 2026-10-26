@@ -93,7 +93,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
                     (cl-evenp index))))
 
 (ert-deftest scss2-narrowing-typing-parses-once-per-key ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-narrowing-test--with-buffer mode
       (scss2-narrowing-test--narrow-around "margin")
       (let ((parses (scss2-narrowing-test--typing-parses)))
@@ -111,7 +111,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
 
 (ert-deftest scss2-narrowing-font-lock-dont-widen-reads-the-restriction ()
   ;; Polymode and markdown-ts-mode code blocks fontify only the restriction.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-narrowing-test--with-buffer mode
       (setq-local font-lock-dont-widen t)
       (scss2-narrowing-test--narrow-around "margin")
@@ -157,7 +157,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
 
 (ert-deftest scss2-narrowing-comment-commands-never-parse-the-restriction ()
   ;; Comment commands narrow internally even in a widened buffer.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (narrowed '(nil t))
       (scss2-narrowing-test--with-buffer mode
         (scss2-narrowing-test--narrow-around "margin")
@@ -177,7 +177,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
                        (scss2-narrowing-test--fresh-properties)))))))
 
 (ert-deftest scss2-narrowing-features-read-the-full-tree ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-narrowing-test--with-buffer mode
       (scss2-narrowing-test--narrow-around "note")
       (let ((note (point)))
@@ -201,7 +201,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
               (should-not (memq t parses)))))))))
 
 (ert-deftest scss2-narrowing-incomplete-comment-ranges-reject-uncomment ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (edge '(start end))
       (with-temp-buffer
         (insert ".a { /* retained */ color: red; }")
@@ -224,7 +224,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
                  '(("/* open\n.a { background: url(http://example.test/a.png); }\n.b { margin: 0; }\n"
                     1 nil "*/")
                    (".a {\n  color: red;\n  .b {\n    margin: 0;\n  }\n}\n" 2 3 "{")))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       ;; The reparse comes from `syntax-ppss', or earlier from redisplay.
       (dolist (redisplay '(nil t))
         (with-temp-buffer
@@ -280,7 +280,7 @@ With SYNTAX-FIRST, a lexical syntax reader runs before the redisplay hooks."
 (ert-deftest scss2-narrowing-wrappers-replace-only-present-treesit-hooks ()
   (with-temp-buffer
     (insert ".a { color: red; }")
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (funcall mode)
       (should (memq #'scss2--pre-redisplay pre-redisplay-functions))
       (should (memq #'scss2--pre-syntax-ppss syntax-propertize-extend-region-functions))
@@ -432,7 +432,7 @@ Use the buffer's installed command variables, or with
 
 (ert-deftest scss2-narrowing-tree-commands-parse-once ()
   ;; Stock commands parse the restriction and leave a full reparse to redisplay.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-narrowing-test--with-buffer mode
       (scss2-narrowing-test--narrow-around "margin")
       (let ((origin (point)))

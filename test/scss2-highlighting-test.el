@@ -70,7 +70,7 @@
       (scss2-highlighting-test--face text 'font-lock-doc-markup-face))))
 
 (ert-deftest scss2-highlighting-sassdoc-leaves-other-comments-and-code-alone ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode
         "// @param {Number} $line\n/* @return {Number} $block\n/// @param {String} $nested\n*/\n.a { content: \"/// @param {String} $quoted\"; width: $value; }\n/// @param {Map} $doc\n"
       (scss2-highlighting-test--face
@@ -81,7 +81,7 @@
       (scss2-highlighting-test--face
        "\"/// @param {String} $quoted\"" 'font-lock-string-face)
       (scss2-highlighting-test--face "$value" 'font-lock-variable-name-face)
-      (when (eq mode 'css2-mode)
+      (when (eq mode 'scss2-css-mode)
         (scss2-highlighting-test--face "/// @param {Map} $doc" 'font-lock-warning-face)))))
 
 (ert-deftest scss2-highlighting-sassdoc-inside-a-rule ()
@@ -123,7 +123,7 @@
     (scss2-highlighting-test--face "@param" 'font-lock-doc-markup-face)))
 
 (ert-deftest scss2-highlighting-selector-prefixes-share-the-name-face ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode
         ".class#id::before, a:hover, :not(.muted):is(#x), [data-x=\"word\"] { color: red; }"
       (dolist (text '(".class#id::before" "a:hover" ":not" ".muted" ":is" "#x" "data-x"))
@@ -143,7 +143,7 @@
     (scss2-highlighting-test--face "2n + 1" 'font-lock-number-face)))
 
 (ert-deftest scss2-highlighting-numbers-and-units-keep-distinct-faces ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode
         ".a { x: 0; margin: 12px 1rem 50%; width: calc(100% - 2px); x: -1.5e2s 3deg; }"
       (dolist (entry '(("0" . 1) ("12px" . 2) ("1rem" . 1) ("50%" . 2)
@@ -159,7 +159,7 @@
       (scss2-highlighting-test--face ":" nil))))
 
 (ert-deftest scss2-highlighting-query-feature-names-keep-the-property-face ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode
         "@media (/* c */ hover) and (width /* c */ > 1px) and (1px < /* c */ height) and (--x) { a { b: c; } }"
       (dolist (text '("hover" "width" "height"))
@@ -169,7 +169,7 @@
       (scss2-highlighting-test--face "1px" 'font-lock-number-face 0))))
 
 (ert-deftest scss2-highlighting-numbers-preserve-other-semantic-roles ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode
         "@media (width >= 800px) { .col-12 { opacity: .5; color: #123abc; unicode-range: U+00A0-00FF; content: \"123\"; /* 456 */ } } @keyframes fade { 50% { opacity: 0; } }"
       (dolist (text '("800" ".5" "50"))
@@ -198,7 +198,7 @@
     (scss2-highlighting-test--face "/* 12px - 3 */" 'font-lock-comment-face)))
 
 (ert-deftest scss2-highlighting-structural-operators-and-dots-keep-their-faces ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode
         "@media not screen and (width > 10px) { .a > .b + #c { width: 1px; } } @function --f(--n <length>+) returns <length> { result: 2px; }"
       (dolist (text '("not" "and"))
@@ -215,7 +215,7 @@
       (scss2-highlighting-test--face (car entry) 'font-lock-delimiter-face (cdr entry)))))
 
 (ert-deftest scss2-highlighting-typing-through-incomplete-syntax-equals-fresh ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (entry '(("" " { color: red; }\n.tail { margin: 1px; }" ".card#main::before")
                      (".a { width: " "; }\n.tail { margin: 1px; }" "calc(100% - 2rem)")))
       (scss2-highlighting-test--with-buffer mode (concat (nth 0 entry) (nth 1 entry))
@@ -273,7 +273,7 @@
       (should (<= (apply #'min starts) (match-beginning 0))))))
 
 (ert-deftest scss2-highlighting-repaired-interpolation-restores-following-selector ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (scss2-highlighting-test--with-buffer mode ".a{--x:#{m.#{x};x;} a.a{}"
       ;; Damaged-input colors are unspecified; repaired text must match a fresh buffer.
       (goto-char (point-min))

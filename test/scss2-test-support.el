@@ -12,7 +12,7 @@
 
 (defmacro scss2-test-with-buffer (mode source &rest body)
   "Evaluate BODY with MODE's syntax and SOURCE, using │ to indicate point.
-MODE names css2-mode or scss2-mode; no host mode or frontend is loaded."
+MODE names scss2-css-mode or scss2-mode; no host mode or frontend is loaded."
   (declare (indent 2) (debug t))
   `(with-temp-buffer
      (insert ,source)

@@ -84,7 +84,7 @@ def build(root, name, output, emacs):
     files.extend(p for p in (root / "README.md", root / "LICENSE", root / "COPYING")
                  if p in tracked)
     if name == "scss2-mode":
-        for required in ("scss2-grammar.el", "css2-mode.el", "LICENSE",
+        for required in ("scss2-grammar.el", "scss2-css-mode.el", "LICENSE",
                          "vendor/tree-sitter-scss/manifest.json"):
             if root / required not in tracked:
                 raise ValueError(f"Missing tracked release file: {required}")

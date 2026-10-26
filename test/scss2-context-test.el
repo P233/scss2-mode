@@ -33,7 +33,7 @@
                   ("@media screen and (max-w│ {\n}" media-feature nil)
                   ("@media (prefers-color-scheme: │ {\n}" media-value "prefers-color-scheme")
                   ("@supports not (display: │ {\n}" property-value "display")))
-    (dolist (mode '(css2-mode scss2-mode))
+    (dolist (mode '(scss2-css-mode scss2-mode))
       (scss2-test-with-buffer mode (car case)
         (let ((context (scss2-context-at-point)))
           (should (eq (plist-get context :role) (cadr case)))
@@ -42,7 +42,7 @@
 (ert-deftest scss2-context-distinguishes-sass-from-css ()
   (scss2-test-with-buffer 'scss2-mode ".a { color: #{$to│}; }"
     (should (eq (plist-get (scss2-context-at-point) :role) 'variable)))
-  (scss2-test-with-buffer 'css2-mode ".a { content: \"#{$to│}\"; }"
+  (scss2-test-with-buffer 'scss2-css-mode ".a { content: \"#{$to│}\"; }"
     (should-not (scss2-context-at-point)))
   (scss2-test-with-buffer 'scss2-mode "@mixin m($tone) { @include pa│; }"
     (should (eq (plist-get (scss2-context-at-point) :role) 'mixin)))
@@ -86,7 +86,7 @@
 
 (ert-deftest scss2-context-unclosed-var-after-a-declaration-expansion ()
   ;; Emmet leaves `prop: ;' with point before the semicolon.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-test-with-buffer mode ".a {\n  background: │;\n}"
       (dolist (char (string-to-list "var(--x"))
         (insert char)
@@ -97,7 +97,7 @@
           (should (equal (plist-get context :property) "background")))))))
 
 (ert-deftest scss2-context-raw-var-references-use-the-direct-first-argument ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '((".a { --x: v\\61r(--│); }" custom-property)
                     (".a { --x: var(--│); }" custom-property)
                     (".a { --x: VaR(/* first */ --to│, red); }" custom-property)
@@ -120,7 +120,7 @@
 
 (ert-deftest scss2-context-query-groups-without-statement-text-recovery ()
   ;; Only @media, @container and @supports headers have statement-text recovery.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (case '(("@import url(a.css) screen and (max-width:│;" pseudo)
                     ("@import url(│ {" nil)))
       (scss2-test-with-buffer mode (car case)
@@ -130,7 +130,7 @@
 
 (ert-deftest scss2-context-font-lock-dont-widen-reads-the-restriction ()
   ;; Host text outside a code block's restriction is not stylesheet syntax.
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (host '("<p>see a/*b</p>" "<p>Don't panic</p>"
                     "<template><p>Plain text</p></template>"))
       (scss2-test-with-buffer mode (concat host "\n<style>\n.a { color: r│ }\n</style>\n")
@@ -143,7 +143,7 @@
             (should-not (plist-get context :at-rule))))))))
 
 (ert-deftest scss2-context-keeps-literals-opaque ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '("/* co│lor */" ".a { content: \"co│lor\"; }"))
       (scss2-test-with-buffer mode source
         (should-not (scss2-context-at-point))))))
@@ -160,7 +160,7 @@
         (should (= tick (buffer-chars-modified-tick)))))))
 
 (ert-deftest scss2-context-respects-narrowed-replacement-bounds ()
-  (scss2-test-with-buffer 'css2-mode ".a { display: fl│ex; }"
+  (scss2-test-with-buffer 'scss2-css-mode ".a { display: fl│ex; }"
     (let ((context (scss2-context-at-point)))
       (should (equal (buffer-substring-no-properties
                       (plist-get context :beg) (plist-get context :end)) "flex"))
@@ -174,7 +174,7 @@
     (should-not (eq (plist-get (scss2-context-at-point) :role) 'property))))
 
 (ert-deftest scss2-context-declaration-before-a-separated-nested-rule ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (input '("o" "opacity" "o." "o.5" "m-" "m-.5" "c#fff" "m10+p20" "m10,p20"
                     "p[1px]" "p[1px 2px]" "w[calc(100% - 2rem)]" "ff['Open Sans']"
                     "ct['foo.bar']" "ct['>']" "ct['a=b']" "bgi[url(a.png?x=1)]"
@@ -190,7 +190,7 @@
         (should (eq (plist-get (scss2-context-at-point) :role) 'property))))))
 
 (ert-deftest scss2-context-declaration-before-an-adjacent-nested-rule ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (input '("m" "m10" "display" "o.5" "m-.5" "c#fff" "m10+p20" "m10,p20"
                     "p[1px]" "p[1px 2px]" "w[calc(100% - 2rem)]" "ff['Open Sans']"
                     "ct['foo.bar']" "ct['>']" "ct['a=b']" "bgi[url(a.png?x=1)]"
@@ -224,7 +224,7 @@
       (should (eq (plist-get (scss2-context-at-point) :role) 'variable)))))
 
 (ert-deftest scss2-context-adjacent-rule-recovery-preserves-selector-syntax ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (selector '(".card" "#main" "&" "a[href]" "a[title='x']" "a[x='(']" "div.card"
                         "div.éclair" "div.\\61" "svg|path" "div>span" "div~span"))
       (dolist (position '(1 nil))
@@ -250,7 +250,7 @@
       (should (eq (plist-get (scss2-context-at-point) :role) 'property-value)))))
 
 (ert-deftest scss2-context-adjacent-declaration-incremental-matches-fresh ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (scss2-test-with-buffer mode ".a {\n  color: red;\n  │\n  &[x] {}\n}"
       (should (eq (plist-get (scss2-context-at-point) :role) 'property))
       (dolist (event '(?m ?1 ?0 delete delete delete ?. ?c delete delete ?m ?1))
@@ -267,7 +267,7 @@
         (should (equal (scss2-context-at-point) context))))))
 
 (ert-deftest scss2-context-separated-rule-recovery-preserves-selectors ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (source '(".a { m10│ {} }" ".a { m10│ > .child {} }"
                       ".a { m10│\n  > .child {} }" ".a { div│\n  .child {} }"
                       ".a { div│\n\n  {} }" ".a { .card│\n\n  .child {} }"
@@ -279,7 +279,7 @@
       (should (eq (plist-get (scss2-context-at-point) :role) 'pseudo)))))
 
 (ert-deftest scss2-context-separated-rule-recovery-preserves-compound-selectors ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (dolist (selector '("a[href]" "a[title='x']" "a[x='(']" "div.card" "div.éclair" "div.🌟"
                         "div._card" "div.-card" "div.\\61" "svg|path" "div>span" "div~span"))
       (dolist (position '(1 nil))

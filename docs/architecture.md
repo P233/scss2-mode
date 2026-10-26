@@ -9,7 +9,7 @@ the bundled parser sources (`src/`) and platform.
 
 ```mermaid
 flowchart TD
-  Modes[scss2-mode / css2-mode] --> Host[scss2: composition and highlighting]
+  Modes[scss2-mode / scss2-css-mode] --> Host[scss2: composition and highlighting]
   Host --> Context[scss2-context: role and bounds]
   Host --> Completion[scss2-completion: candidates and name identity]
   Host --> Eldoc[scss2-eldoc: call signatures]

@@ -59,7 +59,7 @@
       (should (member "%complex .child" (mapcar #'car (cdr (assoc "Rules" index))))))))
 
 (ert-deftest scss2-imenu-keyframes-in-both-dialects ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert "@keyframes fade { from { opacity: 0; } to { opacity: 1; } }\n"
               "@keyframes slide { to { left: 0; } }\n")
@@ -71,14 +71,14 @@
           (should (looking-at-p (regexp-quote (concat "@keyframes " (car entry))))))))))
 
 (ert-deftest scss2-imenu-plain-css-has-no-empty-categories ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert ".card { color: red; }\n")
       (funcall mode)
       (should (equal (scss2-imenu-test--index) '(("Rules" (".card" . 1))))))))
 
 (ert-deftest scss2-imenu-keyframes-ignore-header-comments ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (insert "@keyframes /* note */ fade { to { opacity: 1; } }\n")
       (funcall mode)
@@ -87,7 +87,7 @@
 
 (ert-deftest scss2-imenu-shares-settings-between-dialects ()
   (let (settings)
-    (dolist (mode '(scss2-mode css2-mode))
+    (dolist (mode '(scss2-mode scss2-css-mode))
       (with-temp-buffer
         (insert ".card {}")
         (funcall mode)
@@ -95,7 +95,7 @@
     (should (equal (car settings) (cadr settings)))))
 
 (ert-deftest scss2-imenu-preserves-index-under-narrowing ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (when (eq mode 'scss2-mode)
         (insert "$top: 1 !default;\n%base { color: red; }\n"))
@@ -113,7 +113,7 @@
           (should (= (point) origin)))))))
 
 (ert-deftest scss2-imenu-damaged-buffers-keep-complete-definitions ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (with-temp-buffer
       (when (eq mode 'scss2-mode)
         (insert "$before: 1;\n%base { color: red; }\n"))
@@ -128,7 +128,7 @@
           (should (equal (mapcar #'car (cdr (assoc "Placeholders" index))) '("%base"))))))))
 
 (ert-deftest scss2-imenu-builds-only-when-requested ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (let ((create-index (symbol-function 'treesit-simple-imenu)) (calls 0))
       (cl-letf (((symbol-function 'treesit-simple-imenu)
                  (lambda () (cl-incf calls) (funcall create-index))))

@@ -3,7 +3,7 @@
 
 (require 'ert)
 (require 'scss2-mode)
-(require 'css2-mode)
+(require 'scss2-css-mode)
 
 (defmacro scss2-flymake-test--with (dialect source &rest body)
   "Run BODY in DIALECT's SOURCE."
@@ -11,7 +11,7 @@
   `(with-temp-buffer
      (insert ,source)
      (let ((scss2-fontify-colors nil))
-       (funcall (if (eq ,dialect 'css) #'css2-mode #'scss2-mode))
+       (funcall (if (eq ,dialect 'css) #'scss2-css-mode #'scss2-mode))
        ,@body)))
 
 (defun scss2-flymake-test--report ()
@@ -84,7 +84,7 @@
 
 (ert-deftest scss2-flymake-user-hook-enables-real-flymake ()
   (let ((scss2-mode-hook '(flymake-mode))
-        (css2-mode-hook '(flymake-mode))
+        (scss2-css-mode-hook '(flymake-mode))
         (flymake-diagnostic-functions nil))
     (dolist (dialect '(scss css))
       (dolist (source '("}" ".a { x: fn(, }" "@keyframes {}"))
@@ -99,7 +99,7 @@
 
 (ert-deftest scss2-flymake-indirect-clone-keeps-the-backend ()
   (let ((scss2-mode-hook '(flymake-mode))
-        (css2-mode-hook '(flymake-mode))
+        (scss2-css-mode-hook '(flymake-mode))
         (flymake-diagnostic-functions nil))
     (dolist (dialect '(scss css))
       (scss2-flymake-test--with dialect "}\n.a {}\n"

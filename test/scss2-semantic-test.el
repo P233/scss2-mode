@@ -6,7 +6,7 @@
 (require 'scss2-test-support)
 
 (ert-deftest scss2-semantic-completes-an-explicit-value-context ()
-  (scss2-test-with-buffer 'css2-mode ".a { display: ib│; }"
+  (scss2-test-with-buffer 'scss2-css-mode ".a { display: ib│; }"
     (let* ((begin (- (point) 2))
            (capf (scss2-completion-for-context
                   (list :role 'property-value :property "display" :beg begin :end (point))))
@@ -34,7 +34,7 @@
                      "  variable")))))
 
 (ert-deftest scss2-semantic-leaves-abbreviations-to-composition ()
-  (scss2-test-with-buffer 'css2-mode ".a { dis│ }"
+  (scss2-test-with-buffer 'scss2-css-mode ".a { dis│ }"
     (should-not (scss2-completion-for-context
                  (list :role 'property :beg (- (point) 3) :end (point))))
     (should-not (scss2-completion-for-context nil))))

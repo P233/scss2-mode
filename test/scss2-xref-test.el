@@ -5,7 +5,7 @@
 (require 'xref)
 (require 'project)
 (require 'scss2-mode)
-(require 'css2-mode)
+(require 'scss2-css-mode)
 
 (ert-deftest scss2-xref-methods-preserve-lazy-loading ()
   (let ((form `(progn
@@ -43,7 +43,7 @@
      (search-forward "|")
      (delete-char -1)
      (let ((position (point)) (scss2-fontify-colors nil))
-       (funcall (if (eq ,dialect 'css) #'css2-mode #'scss2-mode))
+       (funcall (if (eq ,dialect 'css) #'scss2-css-mode #'scss2-mode))
        (goto-char position)
        ,@body)))
 

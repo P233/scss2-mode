@@ -3,7 +3,7 @@
 
 (require 'ert)
 (require 'scss2-mode)
-(require 'css2-mode)
+(require 'scss2-css-mode)
 
 (defmacro scss2-eldoc-test--with (dialect source &rest body)
   "Run BODY in DIALECT's SOURCE, using | for point."
@@ -14,7 +14,7 @@
      (search-forward "|")
      (delete-char -1)
      (let ((position (point)) (scss2-fontify-colors nil))
-       (funcall (if (eq ,dialect 'css) #'css2-mode #'scss2-mode))
+       (funcall (if (eq ,dialect 'css) #'scss2-css-mode #'scss2-mode))
        (goto-char position)
        ,@body)))
 

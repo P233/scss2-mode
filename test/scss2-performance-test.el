@@ -5,7 +5,7 @@
 (require 'scss2-mode)
 
 (ert-deftest scss2-performance-module-namespaces-use-tree-confirmed-keywords ()
-  (dolist (mode '(scss2-mode css2-mode))
+  (dolist (mode '(scss2-mode scss2-css-mode))
     (dolist (prefix '("" "@forward 'a'; $x: 1; /* note */\n" ".a {}\n" "}\n" ".a {\n"))
       (with-temp-buffer
         (insert prefix "@use 'sass:math';\n@use 'lib/_tokens.scss';\n"
@@ -41,7 +41,7 @@
       (should (= calls 101)))))
 
 (ert-deftest scss2-performance-emmet-probe-and-live-table-share-context ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { m }")
       (funcall mode) (goto-char (- (point-max) 2))
@@ -158,7 +158,7 @@
                            (with-temp-buffer
                              (funcall mode)
                              (treesit-query-language (scss2--query '((raw_text) @raw)))))
-                         '(css2-mode scss2-mode))
+                         '(scss2-css-mode scss2-mode))
                  (list (scss2-grammar-language 'css) (scss2-grammar-language 'scss)))))
 
 (ert-deftest scss2-performance-css-data-loads-on-first-semantic-completion ()
@@ -191,7 +191,7 @@
       (ert-info ((buffer-string)) (should (eq status 0))))))
 
 (ert-deftest scss2-performance-syntax-query-is-reused-after-edits ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       (insert ".a { background: url(http://example.test/a); --endpoint: http://example.test/b; }")
       (funcall mode)
@@ -213,7 +213,7 @@
         (should-not (nth 4 (syntax-ppss)))))))
 
 (ert-deftest scss2-performance-wide-query-retains-context-after-edits ()
-  (dolist (mode '(css2-mode scss2-mode))
+  (dolist (mode '(scss2-css-mode scss2-mode))
     (with-temp-buffer
       ;; Batch mode and hidden buffers otherwise disable real JIT hooks.
       (rename-buffer "scss2-wide-query-test" t)
