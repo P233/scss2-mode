@@ -2,17 +2,18 @@ EMACS ?= emacs
 PYTHON ?= python3
 SCSS2_EMMET2_DIR ?= $(abspath ../emmet2-mode)
 SCSS2_FRONTEND_DIR ?= $(abspath .dependencies)
-export EMACS PYTHON SCSS2_EMMET2_DIR SCSS2_FRONTEND_DIR
+SCSS2_PACKAGE_LINT_DIR ?= $(SCSS2_FRONTEND_DIR)/package-lint
+export EMACS PYTHON SCSS2_EMMET2_DIR SCSS2_FRONTEND_DIR SCSS2_PACKAGE_LINT_DIR
 
-.PHONY: check test test-core test-semantic test-frontends check-vendor check-declare check-package package
+.PHONY: check test test-core test-semantic test-frontends check-vendor check-quality check-package package
 
-check: check-vendor check-declare test-core test-semantic test check-package
+check: check-vendor check-quality test-core test-semantic test check-package
 
 check-vendor:
 	$(PYTHON) scripts/vendor-parser.py --check
 
-check-declare:
-	$(EMACS) --batch -Q -l scripts/check-declarations.el
+check-quality:
+	$(EMACS) --batch -Q -l scripts/package-quality.el
 
 test:
 	$(PYTHON) -B -m unittest discover -s test -p '*_test.py'

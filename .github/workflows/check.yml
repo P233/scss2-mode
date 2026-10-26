@@ -24,6 +24,11 @@ jobs:
           path: .dependencies/emmet2-mode
       - uses: actions/checkout@v7
         with:
+          repository: purcell/package-lint
+          ref: 1865be780a16098f972fef50a52b21ca6ee04df9
+          path: .dependencies/package-lint
+      - uses: actions/checkout@v7
+        with:
           repository: minad/corfu
           ref: b468efac023dda39332acc943edc9895c80b5a6f
           path: .dependencies/corfu

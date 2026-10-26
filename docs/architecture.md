@@ -546,8 +546,11 @@ data/matching libraries. The runner rejects indirect loads of forbidden higher
 layers, so independence is a tested boundary. The shared test fixture initializes
 real syntax rather than mocking tree nodes or the context API.
 
-`make check` also runs `check-declare` (optional integrations when their
-checkouts are present), strict byte compilation, Python packaging/import tests,
+`make check` also runs `check-quality`: package-lint, checkdoc and check-declare
+for every runtime library, including optional declarations when their checkouts
+are present. The runner reads Emmet's real package descriptor for offline
+dependency checks; `SCSS2_PACKAGE_LINT_DIR` selects the pinned checker checkout.
+The remaining checks run strict byte compilation, Python packaging/import tests,
 the complete source ERT suite and isolated package-installation ERT. Full-mode
 tests cover navigation, faces, hooks, dialect lifecycle, Emmet and cross-feature
 contracts. The Corfu/YAS suite (`make test-frontends`, run in CI) exercises
