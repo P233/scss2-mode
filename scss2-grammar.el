@@ -101,7 +101,7 @@ SCSS grammars or a different version of this package."
          ;; The visiting buffer's directory may not exist yet.
          (default-directory (file-name-directory library)))
     (unless compiler
-      (user-error "scss2-mode needs a C compiler; cannot find %S; install cc or set CC"
+      (user-error "The scss2-mode package needs a C compiler; cannot find %S; install cc or set CC"
                   command))
     (make-directory (file-name-directory library) t)
     (let ((temporary (make-temp-file
@@ -141,7 +141,7 @@ Existing native output is reused and loaded to verify it.  A failed build
 leaves no published library; a library that cannot load reports the
 runtime's diagnostic."
   (unless (treesit-available-p)
-    (user-error "scss2-mode requires Emacs built with Tree-sitter support"))
+    (user-error "The scss2-mode package requires Emacs built with Tree-sitter support"))
   (let* ((language (scss2-grammar-language dialect))
          (library (scss2-grammar--library-file)))
     (unless (scss2-grammar--library-present-p library)

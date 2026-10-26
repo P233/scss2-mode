@@ -19,7 +19,7 @@
 Completion tables never retain this binding; later revisions analyze afresh.")
 
 (defcustom scss2-enable-emmet t
-  "Whether to offer emmet2-mode declaration abbreviations.
+  "Whether to offer `emmet2-mode' declaration abbreviations.
 When nil, completion offers no abbreviation candidates and `scss2-expand'
 signals an error; semantic completion is unchanged."
   :type 'boolean :group 'scss2)
@@ -30,7 +30,7 @@ signals an error; semantic completion is unchanged."
   ;; Never fall back to another host classifier when this API is missing.
   (unless (and (boundp 'emmet2-context-provider)
                (fboundp 'emmet2-expand-analysis))
-    (error "scss2-mode requires emmet2-mode 2.0.0 or later"))
+    (error "The scss2-mode package requires emmet2-mode 2.0.0 or later"))
   (setq-local emmet2-context-provider
               (list :analyze #'scss2-emmet--analysis :revision #'scss2-emmet--revision)))
 
@@ -67,7 +67,7 @@ the host only confirms a declaration insertion position."
 
 ;;;###autoload
 (defun scss2-expand ()
-  "Expand a declaration abbreviation using emmet2-mode.
+  "Expand a declaration abbreviation using `emmet2-mode'.
 Only declaration insertion positions are accepted.  Values, selectors and
 directives are completed by the semantic stylesheet completion provider."
   (interactive)

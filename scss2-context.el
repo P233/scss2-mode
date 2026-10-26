@@ -273,7 +273,7 @@ non-ASCII names."
     (unless (and identifier
                  (<= (treesit-node-start identifier) (point) (treesit-node-end identifier)))
       (setq identifier
-            (and (> (point) (point-min))
+            (and (not (bobp))
                  (scss2--ancestor
                   (treesit-node-at (1- (point)) (scss2--language)) types))))
     (if (and identifier

@@ -124,7 +124,7 @@ The map owns validation because deletion also relies on its separators."
 In whitespace inside a statement, string or comment, return that node;
 whitespace between statements touches nothing."
   (or (scss2--covering-node (point))
-      (and (> (point) (point-min)) (scss2--covering-node (1- (point))))
+      (and (not (bobp)) (scss2--covering-node (1- (point))))
       (when-let* ((node (scss2--containing-node)))
         (unless (or (member (treesit-node-type node) scss2--statement-containers)
                     (when-let* ((body (scss2--block-bounds node)))
