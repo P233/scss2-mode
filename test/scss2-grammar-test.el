@@ -168,10 +168,12 @@
 (ert-deftest scss2-grammar-verifies-the-library-on-each-request ()
   (let ((scss2-grammar-cache-directory (make-temp-file "scss2-verify-" t))
         (treesit-load-name-override-list (copy-tree treesit-load-name-override-list))
-        (loadable nil) (checks 0))
+        (scss2-grammar--attempts nil)
+        (loadable nil) (checks 0) (builds 0))
     (unwind-protect
         (cl-letf (((symbol-function 'treesit-available-p) (lambda () t))
                   ((symbol-function 'scss2-grammar--library-present-p) #'always)
+                  ((symbol-function 'scss2-grammar--compile) (lambda (_) (cl-incf builds)))
                   ((symbol-function 'treesit-language-available-p)
                    (lambda (_language _detail)
                      (cl-incf checks)
@@ -181,7 +183,98 @@
           (setq loadable t)
           (dolist (dialect '(scss css))
             (scss2-grammar-ensure dialect))
-          (should (= checks 3)))
+          ;; The failed request checked, rebuilt and checked again.
+          (should (= checks 4))
+          (should (= builds 1)))
+      (delete-directory scss2-grammar-cache-directory t))))
+
+(defmacro scss2-grammar-test--with-unloadable-cache (loads-after-build &rest body)
+  "Run BODY with a nonempty cached library that cannot load and a counting stub build.
+Loading succeeds once a build has run when LOADS-AFTER-BUILD is non-nil.
+BODY sees the build count as `builds'."
+  (declare (indent 1) (debug t))
+  `(let ((scss2-grammar-cache-directory (make-temp-file "scss2-unloadable-" t))
+         (treesit-load-name-override-list (copy-tree treesit-load-name-override-list))
+         (scss2-grammar--attempts nil)
+         (process-environment (cons "CC=cc" process-environment))
+         (builds 0))
+     (unwind-protect
+         (cl-letf (((symbol-function 'treesit-available-p) (lambda () t))
+                   ((symbol-function 'scss2-grammar--compile)
+                    (lambda (library)
+                      (cl-incf builds)
+                      (write-region "rebuilt" nil library nil 'silent)))
+                   ((symbol-function 'treesit-language-available-p)
+                    (lambda (_language _detail)
+                      (if (and ,loads-after-build (> builds 0)) '(t) '(nil fixture-load-error)))))
+           (let ((library (scss2-grammar--library-file)))
+             (make-directory (file-name-directory library) t)
+             (write-region "built for another platform" nil library nil 'silent))
+           ,@body)
+       (delete-directory scss2-grammar-cache-directory t))))
+
+(ert-deftest scss2-grammar-rebuilds-an-unloadable-cached-library ()
+  ;; A synced cache or a cross or devshell CC can leave a library this Emacs cannot load.
+  (scss2-grammar-test--with-unloadable-cache t
+    (dolist (dialect '(scss css scss))
+      (should (scss2-grammar-ensure dialect)))
+    (should (= builds 1))))
+
+(ert-deftest scss2-grammar-rebuilds-an-unloadable-library-once-per-compiler-command ()
+  (scss2-grammar-test--with-unloadable-cache nil
+    (dotimes (_ 2)
+      (let ((failure (should-error (scss2-grammar-ensure 'scss) :type 'user-error)))
+        (should (string-match-p "fixture-load-error" (error-message-string failure)))
+        (should (string-match-p "\"cc\"" (error-message-string failure)))))
+    ;; Each further buffer fails at once instead of compiling again.
+    (should (= builds 1))
+    (let ((process-environment (cons "CC=cc -m64" process-environment)))
+      (should-error (scss2-grammar-ensure 'scss) :type 'user-error))
+    (should (= builds 2))
+    ;; The same CC can name another compiler once `exec-path' changes.
+    (cl-letf (((symbol-function 'executable-find) (lambda (_) "/another/toolchain/cc")))
+      (should-error (scss2-grammar-ensure 'scss) :type 'user-error))
+    (should (= builds 3))))
+
+(ert-deftest scss2-grammar-failed-rebuild-keeps-the-load-error-and-is-not-repeated ()
+  (scss2-grammar-test--with-unloadable-cache nil
+    (cl-letf (((symbol-function 'scss2-grammar--compile)
+               (lambda (_) (cl-incf builds) (user-error "fixture build failure"))))
+      (let ((first (error-message-string
+                    (should-error (scss2-grammar-ensure 'scss) :type 'user-error)))
+            (second (error-message-string
+                     (should-error (scss2-grammar-ensure 'scss) :type 'user-error))))
+        (should (string-match-p "fixture-load-error" first))
+        (should (string-match-p "fixture build failure" first))
+        (should (string-match-p "fixture-load-error" second)))
+      ;; Later buffers report the load error without compiling again.
+      (should (= builds 1)))))
+
+(ert-deftest scss2-grammar-interrupted-rebuild-is-retried ()
+  (scss2-grammar-test--with-unloadable-cache nil
+    (let ((completed nil))
+      (cl-letf (((symbol-function 'scss2-grammar--compile)
+                 (lambda (_)
+                   (cl-incf builds)
+                   (when (= builds 1) (signal 'quit nil))
+                   (setq completed t)))
+                ((symbol-function 'treesit-language-available-p)
+                 (lambda (_language _detail) (if completed '(t) '(nil fixture-load-error)))))
+        ;; C-g during a long first rebuild must not rule out the next one.
+        (should (eq (condition-case nil (scss2-grammar-ensure 'scss) (quit 'quit)) 'quit))
+        (should (scss2-grammar-ensure 'scss))
+        (should (= builds 2))))))
+
+(ert-deftest scss2-grammar-loadable-library-needs-no-compiler-lookup ()
+  (let ((scss2-grammar-cache-directory (make-temp-file "scss2-loadable-" t))
+        (treesit-load-name-override-list (copy-tree treesit-load-name-override-list)))
+    (unwind-protect
+        (cl-letf (((symbol-function 'treesit-available-p) (lambda () t))
+                  ((symbol-function 'scss2-grammar--library-present-p) #'always)
+                  ((symbol-function 'treesit-language-available-p) (lambda (&rest _) '(t)))
+                  ((symbol-function 'scss2-grammar--compiler)
+                   (lambda () (ert-fail "A loadable library needs no compiler lookup"))))
+          (should (scss2-grammar-ensure 'scss)))
       (delete-directory scss2-grammar-cache-directory t))))
 
 (ert-deftest scss2-grammar-loads-beside-other-search-directories ()
@@ -273,6 +366,35 @@
                                    (error "Bundled grammar lost dialect identity"))))))
                          (unless (= builds 1)
                            (error "Expected one native build, got %s" builds))))))
+                 (status
+                  (call-process (expand-file-name invocation-name invocation-directory)
+                                nil t nil "-Q" "--batch" "-L" root
+                                "--eval" (prin1-to-string program))))
+            (ert-info ((buffer-string)) (should (eq status 0)))))
+      (delete-directory cache t))))
+
+(ert-deftest scss2-grammar-new-process-replaces-an-unloadable-cached-library ()
+  ;; The rebuild must load in the process whose first load of that path failed.
+  (let ((cache (make-temp-file "scss2-unloadable-build-" t))
+        (root (file-name-directory (directory-file-name
+                                   (file-name-directory (directory-file-name
+                                                         scss2-grammar-directory))))))
+    (unwind-protect
+        (with-temp-buffer
+          (let* ((program
+                  `(progn
+                     (setq native-comp-enable-subr-trampolines nil)
+                     (require 'scss2-grammar)
+                     (setq scss2-grammar-cache-directory ,cache)
+                     (let ((library (scss2-grammar--library-file)))
+                       (make-directory (file-name-directory library) t)
+                       (write-region "built for another platform" nil library nil 'silent))
+                     (let ((language (scss2-grammar-ensure 'scss)))
+                       (with-temp-buffer
+                         (insert ".a { color: red; }")
+                         (treesit-parser-create language)
+                         (when (treesit-node-check (treesit-buffer-root-node language) 'has-error)
+                           (error "Rebuilt grammar could not parse"))))))
                  (status
                   (call-process (expand-file-name invocation-name invocation-directory)
                                 nil t nil "-Q" "--batch" "-L" root

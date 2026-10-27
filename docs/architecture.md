@@ -98,7 +98,11 @@ clients own that policy. A missing emmet2-mode host API still signals: it means
 a mismatched source installation, not an environment to degrade in.
 
 The grammar cache rejects empty or missing compiler output before publishing it
-and rebuilds an existing empty library. Its identity hashes the vendored files
+and rebuilds an existing empty library. A library that cannot load, such as one
+built for another architecture or by another toolchain, is rebuilt once per
+session and compiler (the `CC` command and the program it resolves to), so
+later buffers fail without compiling again, even when the rebuild failed.
+Its identity hashes the vendored files
 under `src/`, so a query or fixture update reuses the built library. `CC` is
 split like a shell command, and the compiler runs in the cache directory.
 

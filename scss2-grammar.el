@@ -49,6 +49,20 @@ split like a shell command such as \"ccache cc\", or cc when CC is unset."
   :type 'directory
   :group 'scss2)
 
+(defvar scss2-grammar--attempts nil
+  "Library and compiler pairs this session built or tried to rebuild.
+A rebuild follows a failed load.  Each compiler is the value of
+`scss2-grammar--compiler', so a changed CC, or another program found
+for it, allows another attempt.")
+
+(defun scss2-grammar--compiler ()
+  "Return the compiler as (COMMAND PROGRAM . ARGUMENTS).
+COMMAND is the CC environment variable, or cc, split like a shell command;
+PROGRAM is the file that `executable-find' returns for its first word, or nil."
+  (let* ((command (or (getenv "CC") "cc"))
+         (words (split-string-shell-command command)))
+    (cons command (cons (and words (executable-find (car words))) (cdr words)))))
+
 (defun scss2-grammar--library-base ()
   "Return the private library base name for the bundled source."
   (concat "libtree-sitter-scss2-" (substring scss2-grammar--content-id 0 16)))
@@ -98,12 +112,10 @@ SCSS grammars or a different version of this package."
 
 (defun scss2-grammar--compile (library)
   "Build bundled sources and atomically publish LIBRARY on success."
-  (let* ((command (or (getenv "CC") "cc"))
-         (words (split-string-shell-command command))
-         (compiler (and words (executable-find (car words))))
-         (source (expand-file-name "src/" scss2-grammar-directory))
-         ;; The visiting buffer's directory may not exist yet.
-         (default-directory (file-name-directory library)))
+  (pcase-let* ((`(,command ,compiler . ,arguments) (scss2-grammar--compiler))
+               (source (expand-file-name "src/" scss2-grammar-directory))
+               ;; The visiting buffer's directory may not exist yet.
+               (default-directory (file-name-directory library)))
     (unless compiler
       (user-error "The scss2-mode package needs a C compiler; cannot find %S; install cc or set CC"
                   command))
@@ -118,7 +130,7 @@ SCSS grammars or a different version of this package."
             (let ((status
                    (condition-case failure
                        (apply #'call-process compiler nil t nil
-                              (append (cdr words)
+                              (append arguments
                                       (list "-std=c11" "-O2" "-fPIC"
                                             (if (eq system-type 'darwin) "-dynamiclib" "-shared")
                                             "-I" source
@@ -142,18 +154,33 @@ SCSS grammars or a different version of this package."
 (defun scss2-grammar-ensure (dialect)
   "Build and load the bundled grammar for DIALECT, then return its language.
 Existing native output is reused and loaded to verify it.  A failed build
-leaves no published library; a library that cannot load reports the
-runtime's diagnostic."
+publishes nothing.  A library that cannot load is rebuilt once per session
+and compiler; when the rebuild fails or still cannot load, the error
+reports the runtime's load diagnostic."
   (unless (treesit-available-p)
     (user-error "The scss2-mode package requires Emacs built with Tree-sitter support"))
   (let* ((language (scss2-grammar-language dialect))
          (library (scss2-grammar--library-file)))
     (unless (scss2-grammar--library-present-p library)
-      (scss2-grammar--compile library))
+      (scss2-grammar--compile library)
+      (add-to-list 'scss2-grammar--attempts (cons library (scss2-grammar--compiler))))
     (let ((availability (treesit-language-available-p language t)))
       (unless (car availability)
-        (user-error "Cannot load the bundled scss2-mode grammar from %s: %S"
-                    library (cdr availability))))
+        (let ((attempt (cons library (scss2-grammar--compiler))))
+          ;; A cached library may come from another architecture, libc or toolchain.
+          (unless (member attempt scss2-grammar--attempts)
+            (condition-case failure
+                (scss2-grammar--compile library)
+              (error
+               ;; A failed rebuild must not rerun in every buffer; an interrupted one may.
+               (add-to-list 'scss2-grammar--attempts attempt)
+               (user-error "Cannot load the bundled scss2-mode grammar at %s: %S; rebuilding it failed: %s"
+                           library (cdr availability) (error-message-string failure))))
+            (add-to-list 'scss2-grammar--attempts attempt)
+            (setq availability (treesit-language-available-p language t)))
+          (unless (car availability)
+            (user-error "Cannot load the bundled scss2-mode grammar at %s: %S; set CC to a compiler that builds for this Emacs (now %S)"
+                        library (cdr availability) (cadr attempt))))))
     language))
 
 (provide 'scss2-grammar)
